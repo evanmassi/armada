@@ -8,7 +8,7 @@ import armadaIcon from '@renderer/assets/armada-icon.png';
 import { useWorkspaceQuery } from '@renderer/domains/workspace';
 import { armadaClient } from '@renderer/infrastructure/ipc/armadaClient';
 import { ActionMenu } from '@renderer/shared/ui/components/ActionMenu';
-import type { ActionMenuItem } from '@renderer/shared/ui/components/ActionMenuList';
+import type { ActionMenuEntry, ActionMenuItem } from '@renderer/shared/ui/components/ActionMenuList';
 import { DragSplitter } from '@renderer/shared/ui/components/DragSplitter';
 import type { DropPlacement } from '@renderer/shared/utils/dragGhost';
 import { getErrorMessage } from '@renderer/shared/utils/getErrorMessage';
@@ -18,6 +18,7 @@ import { useProjectsQuery } from '../../../hooks/useProjectsQuery';
 import { useSidebarEditor } from '../../../hooks/useSidebarEditor';
 import { filterProjects, findPinnedConversations, isRecentlyActive } from '../../../model/conversationSearch';
 import { arrangeSidebar, byMostRecentProject, type SidebarSection } from '../../../model/sidebarLayout';
+import { CloneRepositoryDialog } from './CloneRepositoryDialog';
 import { ConversationProjectSection } from './ConversationProjectSection';
 import { ConversationRow } from './ConversationRow';
 import { SidebarGroupHeader } from './SidebarGroupHeader';
@@ -45,6 +46,7 @@ export function ConversationSidebarPanel({ headerControls, footer, onOpenConvers
   const [draftWidth, setDraftWidth] = useState<number>();
   const [isArchivedOpen, setIsArchivedOpen] = useState(false);
   const [isOtherOpen, setIsOtherOpen] = useState(true);
+  const [isCloneDialogOpen, setIsCloneDialogOpen] = useState(false);
   const openedAt = useRef(new Date());
   const widthAtDragStart = useRef(0);
   const liveWidth = useRef<number>(undefined);
@@ -75,7 +77,7 @@ export function ConversationSidebarPanel({ headerControls, footer, onOpenConvers
     if (cwd) onStartSession(cwd, true);
   };
 
-  const sortMenuItems = [
+  const sidebarMenuEntries: ActionMenuEntry[] = [
     { label: 'Sort', emphasis: 'A-Z', onSelect: () => editor.sortProjects((a, b) => nameOf(a).localeCompare(nameOf(b), undefined, { sensitivity: 'base' }), otherOrder) },
     {
       label: 'Sort',
@@ -87,6 +89,8 @@ export function ConversationSidebarPanel({ headerControls, footer, onOpenConvers
           return left && right ? byMostRecentProject(left, right) : 0;
         }, otherOrder),
     },
+    'divider',
+    { label: 'Clone', emphasis: 'a GitHub repo', onSelect: () => setIsCloneDialogOpen(true) },
   ];
 
   const createGroup = (): void => editor.createGroup(`${DEFAULT_GROUP_NAME} ${(sidebar?.groups.length ?? 0) + 1}`);
@@ -185,7 +189,7 @@ export function ConversationSidebarPanel({ headerControls, footer, onOpenConvers
   return (
     <aside className="flex shrink-0 border-r border-edge bg-ink" style={{ width }}>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-1 border-b border-edge bg-panel/80 px-3 py-2 backdrop-blur">
+        <header className="relative z-10 flex items-center gap-1 border-b border-edge bg-panel/80 px-3 py-2 backdrop-blur">
           <img src={armadaIcon} alt="" className="h-4 w-4" />
           <strong className="readout armada-wordmark flex-1">Armada</strong>
           <button type="button" className="readout hud-button shrink-0 whitespace-nowrap text-muted" onClick={() => startSessionInPickedFolder().catch(notifyError)} data-tooltip="Start a session in a folder">
@@ -195,8 +199,9 @@ export function ConversationSidebarPanel({ headerControls, footer, onOpenConvers
             + group
           </button>
           {headerControls}
-          <ActionMenu label="Sort projects" entries={sortMenuItems} />
+          <ActionMenu label="Sidebar options" entries={sidebarMenuEntries} />
         </header>
+        <CloneRepositoryDialog isOpen={isCloneDialogOpen} onClose={() => setIsCloneDialogOpen(false)} onCloned={(cwd) => onStartSession(cwd, true)} />
         <input
           type="search"
           className="mx-2 my-2 border-b border-edge-strong bg-transparent px-1 py-1 text-fg placeholder:text-muted focus:border-accent focus:outline-none"

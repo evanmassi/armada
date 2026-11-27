@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import type { ClaudeSettingPage } from '@shared/claudeSettings/claudeSettingSchemas';
+import { DIALOG_EXIT_MS, useDialogPresence } from '@renderer/shared/ui/hooks/useDialogPresence';
 import { ClaudeSettingsPanel } from './ClaudeSettingsPanel';
 
 const TITLE_ID = 'claude-settings-dialog-title';
-const DIALOG_EXIT_MS = 220;
 
 interface ClaudeSettingsDialogProps {
   isOpen: boolean;
@@ -11,29 +11,8 @@ interface ClaudeSettingsDialogProps {
 }
 
 export function ClaudeSettingsDialog({ isOpen, onClose }: ClaudeSettingsDialogProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const [isShown, setIsShown] = useState(isOpen);
-  const [isLeaving, setIsLeaving] = useState(false);
+  const { dialogRef, isShown, isLeaving } = useDialogPresence(isOpen);
   const [page, setPage] = useState<ClaudeSettingPage>('context');
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (isOpen) {
-      setIsShown(true);
-      setIsLeaving(false);
-      if (!dialog.open) dialog.showModal();
-      return;
-    }
-    if (!dialog.open) return;
-    setIsLeaving(true);
-    const closeTimer = window.setTimeout(() => {
-      dialog.close();
-      setIsShown(false);
-      setIsLeaving(false);
-    }, DIALOG_EXIT_MS);
-    return () => window.clearTimeout(closeTimer);
-  }, [isOpen]);
 
   return (
     <dialog

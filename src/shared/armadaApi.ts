@@ -9,7 +9,7 @@ import type {
 } from './diagrams/diagramSchemas';
 import type { ClaudeIntegrationStatus, DiagramFolderTrust } from './integration/integrationTypes';
 import type { OpenLinkRequest, OpenWebLinkRequest } from './links/linkSchemas';
-import type { FolderRequest } from './projects/projectSchemas';
+import type { CloneDestination, CloneRepositoryRequest, FolderRequest, GitHubRepository } from './projects/projectSchemas';
 import type {
   ClaudeHookEvent,
   OpenSessionRequest,
@@ -34,6 +34,8 @@ export interface ArmadaApi {
     pickFolder(): Promise<string | undefined>;
     reveal(request: FolderRequest): Promise<void>;
     openInEditor(request: FolderRequest): Promise<void>;
+    pickCloneDestination(repository: GitHubRepository): Promise<CloneDestination | undefined>;
+    cloneRepository(request: CloneRepositoryRequest): Promise<string>;
   };
   links: {
     open(request: OpenLinkRequest): Promise<void>;

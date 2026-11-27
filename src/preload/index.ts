@@ -16,6 +16,8 @@ const armadaApi: ArmadaApi = {
     pickFolder: () => ipcRenderer.invoke(IPC_CHANNELS.projectsPickFolder),
     reveal: (request) => ipcRenderer.invoke(IPC_CHANNELS.projectsReveal, request),
     openInEditor: (request) => ipcRenderer.invoke(IPC_CHANNELS.projectsOpenInEditor, request),
+    pickCloneDestination: (repository) => ipcRenderer.invoke(IPC_CHANNELS.projectsPickCloneDestination, repository),
+    cloneRepository: (request) => ipcRenderer.invoke(IPC_CHANNELS.projectsCloneRepository, request),
   },
   links: {
     open: (request) => ipcRenderer.invoke(IPC_CHANNELS.linksOpen, request),

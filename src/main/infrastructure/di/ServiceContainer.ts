@@ -16,6 +16,7 @@ import { isClaudeOptionSupported } from '@main/infrastructure/claude/claudeOptio
 import { ClipboardImageSaver } from '@main/infrastructure/clipboard/ClipboardImageSaver';
 import { TileDiagramFiles } from '@main/infrastructure/diagrams/TileDiagramFiles';
 import { FolderOpener } from '@main/infrastructure/folders/FolderOpener';
+import { GitRepositoryCloner } from '@main/infrastructure/git/GitRepositoryCloner';
 import { LinkOpener } from '@main/infrastructure/links/LinkOpener';
 import { FileLogger } from '@main/infrastructure/logging/FileLogger';
 import {
@@ -54,6 +55,7 @@ export interface ServiceContainer {
   clipboardImageSaver: ClipboardImageSaver;
   tileDiagramFiles: TileDiagramFiles;
   folderOpener: FolderOpener;
+  repositoryCloner: GitRepositoryCloner;
   linkOpener: LinkOpener;
   logger: FileLogger;
 }
@@ -94,6 +96,7 @@ export function createServiceContainer(): ServiceContainer {
     clipboardImageSaver: new ClipboardImageSaver({ imagesDir: getClipboardImagesDir(), logger }),
     tileDiagramFiles,
     folderOpener,
+    repositoryCloner: new GitRepositoryCloner({ logger }),
     linkOpener: new LinkOpener({ folderOpener, logger }),
     logger,
   };

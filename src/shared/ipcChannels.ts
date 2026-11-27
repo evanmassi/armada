@@ -3,6 +3,8 @@ export const IPC_CHANNELS = {
   projectsPickFolder: 'projects:pickFolder',
   projectsReveal: 'projects:reveal',
   projectsOpenInEditor: 'projects:openInEditor',
+  projectsPickCloneDestination: 'projects:pickCloneDestination',
+  projectsCloneRepository: 'projects:cloneRepository',
   linksOpen: 'links:open',
   linksOpenWeb: 'links:openWeb',
   filesSaveClipboardImage: 'files:saveClipboardImage',

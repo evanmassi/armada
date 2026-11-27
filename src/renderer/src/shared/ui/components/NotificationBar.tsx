@@ -32,7 +32,7 @@ export function NotificationBar() {
           <button type="button" className="hud-glyph text-muted" data-glyph="×" data-tone="neutral" onClick={() => dismiss(notice.id)} aria-label="Dismiss">
             ×
           </button>
-          <span className="notice-life" aria-hidden="true" />
+          {!notice.isLasting && <span className="notice-life" aria-hidden="true" />}
         </div>
       ))}
     </div>

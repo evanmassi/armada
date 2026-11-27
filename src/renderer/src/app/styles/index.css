@@ -1049,6 +1049,10 @@ button[data-pressed] {
   width: min(600px, calc(100vw - 32px));
 }
 
+.clone-repository-dialog {
+  width: min(440px, calc(100vw - 32px));
+}
+
 .hud-dialog::backdrop {
   background: rgba(4, 6, 9, 0.62);
   animation: fade-in 180ms ease both;

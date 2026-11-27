@@ -103,7 +103,8 @@ src/main/
 ├── infrastructure/
 │   ├── claude/       # ClaudeProjectsReader + conversationJsonlParser, ClaudeHookInbox, ClaudeUsageFile, ClaudeSessionStatusFiles, ClaudeUsageProbe + usageProbeOutputParser, ClaudeSettingsFile + claudeSettingsIntegration, ClaudeFolderTrust + claudeTrustRecords, ClaudeRelayScripts
 │   ├── diagrams/     # TileDiagramFiles (list, read, watch, prune), diagramPageProtocol (serves .html diagrams)
-│   ├── folders/      # FolderOpener: Explorer or Finder, and VS Code
+│   ├── folders/      # FolderOpener: Explorer or Finder, and VS Code; usualProjectsFolder: where most projects sit
+│   ├── git/          # GitRepositoryCloner: clones a GitHub repository, or finds it already cloned
 │   ├── links/        # LinkOpener + linkTargets + binaryFileCheck: the only judge of what a clicked terminal link opens
 │   ├── clipboard/    # ClipboardImageSaver: a copied screenshot written to userData/clipboard-images
 │   ├── updates/      # AppUpdater: electron-updater against GitHub Releases, packaged app only
@@ -196,7 +197,12 @@ purpose: a second `@shared` for renderer-local code would collide with the cross
   tree: groups are spaced apart under capitalized names, and a project's conversations indent under its name beside a
   guide line in the project color, which the open conversation's row lights up. A row's archive and pin buttons take
   no width until hover or focus slides them in. A project lists its five most recent conversations plus any open in a
-  tile, with a show more line for the rest; a search lists every match.
+  tile, with a show more line for the rest; a search lists every match. Clone a GitHub repo, in the sidebar header's ⋮
+  menu, opens `CloneRepositoryDialog`: a pasted link is read by `model/gitHubRepositoryLink.ts` and a plate under the
+  field says which repository it clones or that it is not one. Clone opens main's folder picker at the folder holding
+  the most projects (`useRepositoryCloning`), `GitRepositoryCloner` runs `git clone` over https
+  with terminal prompts off (or finds the repository already cloned there, said in a warning), a lasting Cloning notice
+  gives way to a Done one, and a Claude tile opens in the new folder on the current board.
 - `boards` owns Tile placement, size, and order. Tiles come in three kinds (`claude`, `shell`, `notes`), a
   discriminated union in the schema; files written before kinds existed default to `claude`. A Claude tile references
   a session by id and nothing else; it asks `conversations` for its title and accent. New tiles insert after the
@@ -281,7 +287,8 @@ Every error toast goes through `notifyError` in `app/stores/notificationStore.ts
 `queryClient.ts` calls it for every failed mutation. A failed query stays silent and the component renders its own
 error state from `isError`. A mutation hook's own `onError` never toasts; it does cache reactions only. The only
 other callers are fire-and-forget IPC calls outside a mutation: the terminal model's session open, link open, copy, paste,
-and saving a clipboard image, picking a folder to start a session in, and opening a web link clicked in a diagram page. Notices are toned plates in the corner (`NotificationBar`) that drain away; an error is
+and saving a clipboard image, picking a folder to start a session in or clone a repository into, and opening a web link clicked in a diagram page. Notices are toned plates in the corner (`NotificationBar`) that drain away, or, with `isLasting`, stay without a
+drain bar until their caller dismisses them (a clone in progress); an error is
 `danger`. A destructive action asks through `confirmDestructiveAction` in `app/stores/confirmationStore.ts`, which
 opens the one `ConfirmationDialog`; never `window.confirm`.
 

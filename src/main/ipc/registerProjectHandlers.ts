@@ -1,15 +1,35 @@
 import { dialog, ipcMain, type BrowserWindow } from 'electron';
 import { IPC_CHANNELS } from '@shared/ipcChannels';
-import { folderRequestSchema } from '@shared/projects/projectSchemas';
+import {
+  cloneRepositoryRequestSchema,
+  folderRequestSchema,
+  gitHubRepositorySchema,
+  type CloneDestination,
+} from '@shared/projects/projectSchemas';
 import type { ServiceContainer } from '@main/infrastructure/di/ServiceContainer';
+import { findUsualProjectsFolder } from '@main/infrastructure/folders/usualProjectsFolder';
 
-export function registerProjectHandlers({ folderOpener }: ServiceContainer, mainWindow: BrowserWindow): void {
-  ipcMain.handle(IPC_CHANNELS.projectsPickFolder, async () => {
-    const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, {
-      title: 'Start a session in a folder',
-      properties: ['openDirectory'],
-    });
-    return canceled ? undefined : filePaths[0];
+const pickFolder = async (mainWindow: BrowserWindow, title: string, defaultPath?: string): Promise<string | undefined> => {
+  const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, { title, defaultPath, properties: ['openDirectory', 'createDirectory'] });
+  return canceled ? undefined : filePaths[0];
+};
+
+export function registerProjectHandlers(
+  { folderOpener, conversationCatalogService, repositoryCloner }: ServiceContainer,
+  mainWindow: BrowserWindow,
+): void {
+  ipcMain.handle(IPC_CHANNELS.projectsPickFolder, () => pickFolder(mainWindow, 'Start a session in a folder'));
+  ipcMain.handle(IPC_CHANNELS.projectsPickCloneDestination, async (_event, payload: unknown): Promise<CloneDestination | undefined> => {
+    const repository = gitHubRepositorySchema.parse(payload);
+    const projects = await conversationCatalogService.listProjects();
+    const usualFolder = findUsualProjectsFolder(projects.map((project) => project.cwd));
+    const parentFolder = await pickFolder(mainWindow, `Clone ${repository.owner}/${repository.name} into…`, usualFolder);
+    if (!parentFolder) return undefined;
+    return { parentFolder, isAlreadyCloned: await repositoryCloner.isClonedIn(repository, parentFolder) };
+  });
+  ipcMain.handle(IPC_CHANNELS.projectsCloneRepository, (_event, payload: unknown) => {
+    const { repository, parentFolder } = cloneRepositoryRequestSchema.parse(payload);
+    return repositoryCloner.clone(repository, parentFolder);
   });
   ipcMain.handle(IPC_CHANNELS.projectsReveal, (_event, payload: unknown) =>
     folderOpener.revealInFileManager(folderRequestSchema.parse(payload).cwd),

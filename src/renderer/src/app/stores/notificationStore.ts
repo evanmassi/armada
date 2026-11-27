@@ -10,20 +10,26 @@ interface Notice {
   message: string;
   tone: Tone;
   isLeaving: boolean;
+  isLasting: boolean;
+}
+
+interface NoticeOptions {
+  isLasting?: boolean;
 }
 
 interface NotificationState {
   notices: Notice[];
-  notify(message: string, tone: Tone): void;
+  notify(message: string, tone: Tone, options?: NoticeOptions): string;
   dismiss(id: string): void;
 }
 
 export const useNotificationStore = create<NotificationState>((set, get) => ({
   notices: [],
-  notify: (message, tone) => {
+  notify: (message, tone, { isLasting = false } = {}) => {
     const id = crypto.randomUUID();
-    set((state) => ({ notices: [...state.notices, { id, message, tone, isLeaving: false }] }));
-    setTimeout(() => get().dismiss(id), NOTICE_LIFETIME_MS);
+    set((state) => ({ notices: [...state.notices, { id, message, tone, isLeaving: false, isLasting }] }));
+    if (!isLasting) setTimeout(() => get().dismiss(id), NOTICE_LIFETIME_MS);
+    return id;
   },
   dismiss: (id) => {
     if (!get().notices.some((notice) => notice.id === id && !notice.isLeaving)) return;
@@ -32,4 +38,6 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   },
 }));
 
-export const notifyError = (error: unknown): void => useNotificationStore.getState().notify(getErrorMessage(error), 'danger');
+export const notifyError = (error: unknown): void => {
+  useNotificationStore.getState().notify(getErrorMessage(error), 'danger');
+};
