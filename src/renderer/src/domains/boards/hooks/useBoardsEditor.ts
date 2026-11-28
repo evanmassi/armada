@@ -1,5 +1,5 @@
 import type { DiagramDock, LayoutMode, TileLayout } from '@shared/workspace/workspaceSchemas';
-import { useWorkspaceEditor } from '@renderer/domains/workspace';
+import { useWorkspaceEditor, useWorkspaceQuery } from '@renderer/domains/workspace';
 import {
   addBoard,
   addTile,
@@ -32,10 +32,11 @@ import {
 
 export function useBoardsEditor() {
   const { edit } = useWorkspaceEditor();
+  const currentWorkspace = useWorkspaceQuery().data;
 
   return {
     createBoard: (seed: BoardSeed): string => {
-      const board = createBoard(seed);
+      const board = createBoard(seed, currentWorkspace);
       edit((workspace) => addBoard(workspace, board));
       return board.id;
     },

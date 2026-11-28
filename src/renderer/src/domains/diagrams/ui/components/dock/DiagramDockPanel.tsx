@@ -4,7 +4,8 @@ import { DEFAULT_DIAGRAM_DOCK, type DiagramDock } from '@shared/workspace/worksp
 import { TRUNCATED_TOOLTIP_PROPS } from '@renderer/app/tooltips';
 import { CollapseToggleButton } from '@renderer/shared/ui/components/CollapseToggleButton';
 import { StrokeIconButton, StrokeIconDrawing } from '@renderer/shared/ui/components/StrokeIconButton';
-import { useDiagramSave } from '../../../hooks/useDiagramSave';
+import { useDiagramPins } from '../../../hooks/useDiagramPins';
+import { DIAGRAM_SAVE_LABELS, useDiagramSave } from '../../../hooks/useDiagramSave';
 import { useTileDiagramsQuery } from '../../../hooks/useTileDiagramsQuery';
 import { DiagramPagerControls } from './DiagramPagerControls';
 import { DiagramViewDialog } from './DiagramViewDialog';
@@ -12,7 +13,6 @@ import { DiagramViewDialog } from './DiagramViewDialog';
 const MIN_HEIGHT_FRACTION = 0.15;
 const MAX_HEIGHT_FRACTION = 0.85;
 const KEYBOARD_RESIZE_STEP = 0.05;
-const SAVE_LABELS: Record<DiagramSummary['format'], string> = { mermaid: 'Save as SVG', svg: 'Save as SVG', html: 'Save as HTML' };
 
 const clampHeightFraction = (fraction: number): number => Math.min(MAX_HEIGHT_FRACTION, Math.max(MIN_HEIGHT_FRACTION, fraction));
 
@@ -20,15 +20,17 @@ type DiagramDockChangeHandler = (change: Partial<DiagramDock>) => void;
 
 interface DiagramDockPanelProps {
   tileId: string;
+  cwd: string;
+  sessionId: string;
   dock: DiagramDock | undefined;
   onDockChange: DiagramDockChangeHandler;
 }
 
-export function DiagramDockPanel({ tileId, dock, onDockChange }: DiagramDockPanelProps) {
+export function DiagramDockPanel({ tileId, cwd, sessionId, dock, onDockChange }: DiagramDockPanelProps) {
   const { data: diagrams = [] } = useTileDiagramsQuery(tileId);
   if (diagrams.length === 0) return null;
   return (
-    <DiagramDockPanelContent tileId={tileId} dock={dock ?? DEFAULT_DIAGRAM_DOCK} onDockChange={onDockChange} diagrams={diagrams} />
+    <DiagramDockPanelContent tileId={tileId} cwd={cwd} sessionId={sessionId} dock={dock ?? DEFAULT_DIAGRAM_DOCK} onDockChange={onDockChange} diagrams={diagrams} />
   );
 }
 
@@ -37,16 +39,18 @@ interface DiagramDockPanelContentProps extends DiagramDockPanelProps {
   diagrams: DiagramSummary[];
 }
 
-function DiagramDockPanelContent({ tileId, dock, onDockChange, diagrams }: DiagramDockPanelContentProps) {
+function DiagramDockPanelContent({ tileId, cwd, sessionId, dock, onDockChange, diagrams }: DiagramDockPanelContentProps) {
   const [isFullView, setIsFullView] = useState(false);
   const [draftHeightFraction, setDraftHeightFraction] = useState<number>();
   const dockRef = useRef<HTMLDivElement>(null);
   const { save, isSaving } = useDiagramSave(tileId);
+  const { isPinned, pin, unpin } = useDiagramPins();
 
   const selectedIndex = diagrams.findIndex((diagram) => diagram.fileName === dock.selectedFileName);
   const index = selectedIndex === -1 ? diagrams.length - 1 : selectedIndex;
   const diagram = diagrams[index]!;
   const heightFraction = draftHeightFraction ?? dock.heightFraction;
+  const isDiagramPinned = isPinned(tileId, diagram.fileName);
 
   const step = (offset: -1 | 1): void =>
     onDockChange({ selectedFileName: diagrams[(index + offset + diagrams.length) % diagrams.length]!.fileName });
@@ -100,7 +104,13 @@ function DiagramDockPanelContent({ tileId, dock, onDockChange, diagrams }: Diagr
           <StrokeIconDrawing icon="diagram" className="tile-accent-icon" />
         </span>
         <span className="tile-title min-w-0 flex-1 truncate" {...TRUNCATED_TOOLTIP_PROPS}>{diagram.fileName}</span>
-        <StrokeIconButton icon="save" label={SAVE_LABELS[diagram.format]} onClick={() => save(diagram)} disabled={isSaving} />
+        <StrokeIconButton
+          icon="pin"
+          label={isDiagramPinned ? 'Pinned: kept past the 14-day cleanup. Click to unpin.' : 'Pin to keep past the 14-day cleanup'}
+          pressed={isDiagramPinned}
+          onClick={() => (isDiagramPinned ? unpin(tileId, diagram.fileName) : pin({ tileId, fileName: diagram.fileName, cwd, sessionId }))}
+        />
+        <StrokeIconButton icon="save" label={DIAGRAM_SAVE_LABELS[diagram.format]} onClick={() => save(diagram)} disabled={isSaving} />
         <StrokeIconButton icon="fullView" label="Full view" onClick={() => setIsFullView(true)} />
       </div>
       {(dock.isOpen || isFullView) && (

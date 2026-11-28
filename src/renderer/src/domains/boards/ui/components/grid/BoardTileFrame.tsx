@@ -177,6 +177,8 @@ export function BoardTileFrame({ boardId, tile, shouldMountTerminal, isCollapsib
         {tile.kind === 'claude' && (
           <DiagramDockPanel
             tileId={tile.id}
+            cwd={tile.cwd}
+            sessionId={tile.sessionId}
             dock={tile.diagramDock}
             onDockChange={(change) => editor.updateDiagramDock(tile.id, change)}
           />

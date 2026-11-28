@@ -39,6 +39,8 @@ interface ConversationProjectSectionProps {
   onToggleExpanded(cwd: string, isExpanded: boolean): void;
   onDropProject(draggedCwd: string, placement: DropPlacement): void;
   onNudge(step: -1 | 1): void;
+  pinnedDiagramCount: number;
+  onOpenDiagramGallery(cwd: string): void;
 }
 
 export function ConversationProjectSection({
@@ -64,6 +66,8 @@ export function ConversationProjectSection({
   onToggleExpanded,
   onDropProject,
   onNudge,
+  pinnedDiagramCount,
+  onOpenDiagramGallery,
 }: ConversationProjectSectionProps) {
   const [isRenaming, setIsRenaming] = useState(false);
   const [isShowingArchived, setIsShowingArchived] = useState(false);
@@ -120,6 +124,9 @@ export function ConversationProjectSection({
     { label: hasBoard ? 'Go to' : 'Open as', emphasis: 'Board', onSelect: () => onOpenProjectBoard(project) },
     { label: 'Open in', emphasis: FILE_MANAGER_NAME, onSelect: () => revealInFileManager(project.cwd) },
     { label: 'Open in', emphasis: 'VS Code', onSelect: () => openInEditor(project.cwd) },
+    ...(pinnedDiagramCount > 0
+      ? ['divider' as const, { label: 'View', emphasis: `pinned diagrams · ${pinnedDiagramCount}`, onSelect: () => onOpenDiagramGallery(project.cwd) }]
+      : []),
     ...(moveTargets.length > 0 ? ['divider' as const, { label: 'Move to', items: moveTargets }] : []),
     'divider',
     { label: 'Rename', onSelect: () => setIsRenaming(true) },

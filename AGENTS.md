@@ -81,7 +81,8 @@ otherwise resends the prompt recorded on a conversation's first request and a re
 instructions; one too old to know the option refuses to start with it. Claude writes `.mmd`
 (Mermaid), `.svg`, or `.html` (interactive) there; `TileDiagramFiles` watches the folder and pushes the tile's list,
 and the renderer opens the newest in a dock under that tile. On launch it deletes folders of tiles no longer in the
-workspace and files untouched for 14 days, and deletes nothing when the workspace cannot be read. An `.html` diagram
+workspace and files untouched for 14 days, except diagrams pinned in the workspace (`pinnedDiagrams`), which stay in
+their tile's folder for good, and deletes nothing when the workspace cannot be read. An `.html` diagram
 is served from the `armada-diagram:` scheme into an iframe sandboxed to scripts only, under its own policy: no network
 but script and style tags from three CDN hosts. A subframe may never navigate anywhere else. The served page gets a
 one-line relay that posts Escape to the app, since keys inside the frame never reach it, another that hands a clicked
@@ -239,7 +240,15 @@ purpose: a second `@shared` for renderer-local code would collide with the cross
 or it is saved. Pan and zoom apply to Mermaid and SVG; an
   `.html` diagram handles its own input. Full view lifts the dock's own `<dialog>` into the top layer with `showModal`
   rather than rendering a copy, so an interactive page keeps its state both ways. Save writes SVG (Mermaid on the tile background) or the HTML page wherever the
-  user picks.
+  user picks. The dock's pin keeps a diagram past cleanup by recording it, with the tile's cwd and session, in `pinnedDiagrams`; the
+  file stays where Claude writes it, so a pin follows Claude's edits. Opening a conversation whose pins sit in a closed
+  tile's folder gives the new tile that tile's id (`boardEdits` `tileIdFor`), so the pins return to its dock and Claude
+  keeps writing there. `DiagramGalleryDialog`, opened from a project's ⋮
+  menu in the sidebar, shows that project's pins grouped under the conversation each came from
+  (`model/pinnedDiagramGroups.ts`), the newest pin's group first and unknown sources last as Other; a group's title has
+  a button that opens that conversation, closing the gallery. Each card shows a preview (an `.html` page running scaled
+  down under a play badge) with a lit pin in the corner, and opens in full view with the pin, save, and the same
+  conversation button; unpinning from the gallery asks first, since the tile may be gone.
 - `terminal` renders one pty session, Claude or plain shell. It does not know which board it sits on. The xterm
   instance and its pty live in `model/liveTerminals.ts`, keyed by tile id and independent of the React tree: a tile
   component attaches the existing terminal element on mount and detaches on unmount, so a layout change that

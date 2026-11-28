@@ -17,6 +17,7 @@ const workspace = (): Workspace => ({
   boards: [],
   projectColors: {},
   pinnedSessionIds: [],
+  pinnedDiagrams: [],
   preferences: { terminalFontSize: 13 },
   sidebar: { width: 288, groups: [], projectOrder: [], archivedProjectCwds: [], archivedSessionIds: [], projectAliases: {}, projectExpansion: {} },
 });

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { diagramFileNameSchema } from '../diagrams/diagramSchemas';
 
 const LEGACY_PROJECT_COLOR_VALUES: Record<string, string> = {
   slate: '#64748b',
@@ -131,10 +132,19 @@ const sidebarSchema = z.object({
   projectExpansion: z.record(z.string().min(1), z.boolean()).default({}),
 });
 
+const pinnedDiagramSchema = z.object({
+  tileId: z.string().uuid(),
+  fileName: diagramFileNameSchema,
+  cwd: z.string().min(1),
+  sessionId: z.string().uuid().optional(),
+  pinnedAt: z.number(),
+});
+
 export const workspaceSchema = z.object({
   boards: z.array(boardSchema),
   projectColors: z.record(z.string().min(1), projectColorSchema),
   pinnedSessionIds: z.array(z.string().uuid()).default([]),
+  pinnedDiagrams: z.array(pinnedDiagramSchema).default([]),
   preferences: preferencesSchema.default({}),
   sidebar: sidebarSchema.default({}),
 });
@@ -143,6 +153,7 @@ export type LayoutMode = z.infer<typeof layoutModeSchema>;
 export type TileLayout = z.infer<typeof tileLayoutSchema>;
 export type ClaudeTile = z.infer<typeof claudeTileSchema>;
 export type DiagramDock = z.infer<typeof diagramDockSchema>;
+export type PinnedDiagram = z.infer<typeof pinnedDiagramSchema>;
 export type NotesTile = z.infer<typeof notesTileSchema>;
 export type Tile = z.infer<typeof tileSchema>;
 export type LaneState = z.infer<typeof laneStateSchema>;

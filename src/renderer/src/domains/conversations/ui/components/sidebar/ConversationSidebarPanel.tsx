@@ -31,9 +31,10 @@ interface ConversationSidebarPanelProps {
   onOpenConversation(conversation: Conversation, keepOnCurrentBoard: boolean): void;
   onOpenProjectBoard(project: Project): void;
   onStartSession(cwd: string, keepOnCurrentBoard: boolean): void;
+  onOpenDiagramGallery(cwd: string): void;
 }
 
-export function ConversationSidebarPanel({ headerControls, footer, onOpenConversation, onOpenProjectBoard, onStartSession }: ConversationSidebarPanelProps) {
+export function ConversationSidebarPanel({ headerControls, footer, onOpenConversation, onOpenProjectBoard, onStartSession, onOpenDiagramGallery }: ConversationSidebarPanelProps) {
   const { data: projects = [], isPending, isError, error } = useProjectsQuery();
   const workspace = useWorkspaceQuery().data;
   const sidebar = workspace?.sidebar;
@@ -181,6 +182,8 @@ export function ConversationSidebarPanel({ headerControls, footer, onOpenConvers
               onToggleExpanded={editor.setProjectExpanded}
               onDropProject={(draggedCwd, placement) => placeProject(draggedCwd, section, project.cwd, placement)}
               onNudge={(step) => nudgeProject(section, project.cwd, step)}
+              pinnedDiagramCount={workspace?.pinnedDiagrams.filter((pin) => pin.cwd === project.cwd).length ?? 0}
+              onOpenDiagramGallery={onOpenDiagramGallery}
             />
           ))}
       </section>

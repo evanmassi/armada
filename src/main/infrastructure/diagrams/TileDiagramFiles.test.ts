@@ -61,6 +61,27 @@ describe('TileDiagramFiles', () => {
     expect(await readdir(join(diagramsDir, OPEN_TILE_ID))).toEqual(['fresh.mmd']);
   });
 
+  it('keeps pinned diagrams past the 14 days and after their tile closes', async () => {
+    const pinnedAt = Date.now();
+    diagramFiles = createDiagramFiles(
+      repositoryReturning(async () => ({
+        ...workspaceWithTile(OPEN_TILE_ID),
+        pinnedDiagrams: [
+          { tileId: OPEN_TILE_ID, fileName: 'kept-old.svg', cwd: 'C:\\dev', pinnedAt },
+          { tileId: CLOSED_TILE_ID, fileName: 'kept.html', cwd: 'C:\\dev', pinnedAt },
+        ],
+      })),
+    );
+    const keptOld = await writeDiagram(OPEN_TILE_ID, 'kept-old.svg');
+    await utimes(keptOld, FIFTEEN_DAYS_AGO_S, FIFTEEN_DAYS_AGO_S);
+    await writeDiagram(CLOSED_TILE_ID, 'kept.html');
+    await writeDiagram(CLOSED_TILE_ID, 'unpinned.mmd');
+    await diagramFiles.start();
+    expect((await readdir(diagramsDir)).sort()).toEqual([OPEN_TILE_ID, CLOSED_TILE_ID].sort());
+    expect(await readdir(join(diagramsDir, OPEN_TILE_ID))).toEqual(['kept-old.svg']);
+    expect(await readdir(join(diagramsDir, CLOSED_TILE_ID))).toEqual(['kept.html']);
+  });
+
   it('deletes nothing when the workspace cannot be read', async () => {
     diagramFiles = createDiagramFiles(repositoryReturning(() => Promise.reject(new Error('unreadable'))));
     await writeDiagram(CLOSED_TILE_ID, 'kept.mmd');

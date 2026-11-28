@@ -86,16 +86,25 @@ const insertionIndex = (tiles: Tile[], seed: TileSeed, afterTileId: string | und
   return lastSiblingIndex >= 0 ? lastSiblingIndex + 1 : tiles.length;
 };
 
-const appendTile = (board: Board, seed: TileSeed, afterTileId?: string): Board => {
+const tileIdFor = (workspace: Workspace | undefined, seed: TileSeed): string => {
+  if (!workspace || seed.kind !== 'claude') return crypto.randomUUID();
+  const openTileIds = new Set(workspace.boards.flatMap((board) => board.tiles.map((tile) => tile.id)));
+  const closedTileWithPins = workspace.pinnedDiagrams
+    .filter((pin) => pin.sessionId === seed.sessionId && !openTileIds.has(pin.tileId))
+    .sort((a, b) => b.pinnedAt - a.pinnedAt)[0];
+  return closedTileWithPins?.tileId ?? crypto.randomUUID();
+};
+
+const appendTile = (board: Board, seed: TileSeed, id: string, afterTileId?: string): Board => {
   const position = findFreePosition(board.tiles, DEFAULT_TILE_WIDTH, DEFAULT_TILE_HEIGHT);
-  const tile: Tile = { ...seed, id: crypto.randomUUID(), layout: { ...position, w: DEFAULT_TILE_WIDTH, h: DEFAULT_TILE_HEIGHT }, weight: 1, isCollapsed: false };
+  const tile: Tile = { ...seed, id, layout: { ...position, w: DEFAULT_TILE_WIDTH, h: DEFAULT_TILE_HEIGHT }, weight: 1, isCollapsed: false };
   const tiles = [...board.tiles];
   tiles.splice(insertionIndex(board.tiles, seed, afterTileId), 0, tile);
   return { ...board, tiles };
 };
 
-export const createBoard = ({ name, projectCwd, tiles = [] }: BoardSeed): Board =>
-  tiles.reduce<Board>((board, seed) => appendTile(board, seed), {
+export const createBoard = ({ name, projectCwd, tiles = [] }: BoardSeed, workspace?: Workspace): Board =>
+  tiles.reduce<Board>((board, seed) => appendTile(board, seed, tileIdFor(workspace, seed)), {
     id: crypto.randomUUID(),
     name,
     projectCwd,
@@ -123,7 +132,7 @@ export const setLayoutMode = (workspace: Workspace, boardId: string, layoutMode:
   updateBoard(workspace, boardId, (board) => ({ ...board, layoutMode }));
 
 export const addTile = (workspace: Workspace, boardId: string, seed: TileSeed, afterTileId?: string): Workspace =>
-  updateBoard(workspace, boardId, (board) => appendTile(board, seed, afterTileId));
+  updateBoard(workspace, boardId, (board) => appendTile(board, seed, tileIdFor(workspace, seed), afterTileId));
 
 export const removeTiles = (workspace: Workspace, boardId: string, tileIds: string[]): Workspace =>
   updateBoard(workspace, boardId, (board) => ({ ...board, tiles: board.tiles.filter((tile) => !tileIds.includes(tile.id)) }));

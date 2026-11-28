@@ -5,6 +5,8 @@ import { readDesignToken } from '@renderer/shared/utils/readDesignToken';
 import { withBackground } from '../model/diagramSvg';
 import { renderedDiagramQueryOptions } from './useRenderedDiagramQuery';
 
+export const DIAGRAM_SAVE_LABELS: Record<DiagramSummary['format'], string> = { mermaid: 'Save as SVG', svg: 'Save as SVG', html: 'Save as HTML' };
+
 export function useDiagramSave(tileId: string) {
   const queryClient = useQueryClient();
   const { mutate, isPending } = useMutation({

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { DIAGRAM_PAGE_SCHEME, type DiagramSummary } from '@shared/diagrams/diagramSchemas';
+import type { DiagramSummary } from '@shared/diagrams/diagramSchemas';
 import { getErrorMessage } from '@renderer/shared/utils/getErrorMessage';
 import { useDiagramPageLinks } from '../../../hooks/useDiagramPageLinks';
 import { useRenderedDiagramQuery } from '../../../hooks/useRenderedDiagramQuery';
+import { diagramPageUrl } from '../../../model/diagramPageUrl';
 import { svgImageSource } from '../../../model/diagramSvg';
 
 const MIN_SCALE = 0.2;
@@ -32,9 +33,6 @@ interface DiagramCanvasPanelProps {
   tileId: string;
   diagram: DiagramSummary;
 }
-
-const diagramPageUrl = (tileId: string, { fileName, updatedAt }: DiagramSummary): string =>
-  `${DIAGRAM_PAGE_SCHEME}://${tileId}/${encodeURIComponent(fileName)}?v=${updatedAt}`;
 
 export function DiagramCanvasPanel({ tileId, diagram }: DiagramCanvasPanelProps) {
   if (diagram.format !== 'html') return <StaticDiagramCanvasPanel tileId={tileId} diagram={diagram} />;

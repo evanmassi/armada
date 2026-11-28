@@ -123,27 +123,27 @@ export class TileDiagramFiles {
   }
 
   private async prune(): Promise<void> {
-    const tileIds = await this.deps.workspaceRepository.load().then(
-      (workspace) => new Set(workspace.boards.flatMap((board) => board.tiles.map((tile) => tile.id))),
-      (error: unknown) => {
-        this.deps.logger.error('diagrams.pruneSkipped', { error });
-        return undefined;
-      },
-    );
-    if (!tileIds) return;
+    const workspace = await this.deps.workspaceRepository.load().catch((error: unknown) => {
+      this.deps.logger.error('diagrams.pruneSkipped', { error });
+      return undefined;
+    });
+    if (!workspace) return;
+    const tileIds = new Set(workspace.boards.flatMap((board) => board.tiles.map((tile) => tile.id)));
+    const pinnedPaths = new Set(workspace.pinnedDiagrams.map(({ tileId, fileName }) => join(this.deps.diagramsDir, tileId, fileName)));
     const cutoff = Date.now() - RETENTION_MS;
     const remove = (path: string): Promise<void> =>
       rm(path, { recursive: true, force: true }).catch((error: unknown) => this.deps.logger.error('diagrams.pruneFailed', { path, error }));
     for (const entry of await readdir(this.deps.diagramsDir, { withFileTypes: true })) {
       const folder = join(this.deps.diagramsDir, entry.name);
-      if (!entry.isDirectory() || !tileIds.has(entry.name)) {
+      const isTileOpen = tileIds.has(entry.name);
+      const paths = entry.isDirectory() ? (await readdir(folder).catch(() => [])).map((fileName) => join(folder, fileName)) : [];
+      if (!paths.some((path) => pinnedPaths.has(path)) && !isTileOpen) {
         await remove(folder);
         continue;
       }
-      for (const fileName of await readdir(folder).catch(() => [])) {
-        const path = join(folder, fileName);
+      for (const path of paths.filter((candidate) => !pinnedPaths.has(candidate))) {
         const stats = await stat(path).catch(() => undefined);
-        if (stats && stats.mtimeMs < cutoff) await remove(path);
+        if (!isTileOpen || (stats && stats.mtimeMs < cutoff)) await remove(path);
       }
     }
   }

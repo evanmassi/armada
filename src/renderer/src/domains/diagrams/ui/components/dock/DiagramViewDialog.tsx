@@ -9,10 +9,11 @@ interface DiagramViewDialogProps {
   diagram: DiagramSummary;
   isFullView: boolean;
   onExitFullView(): void;
+  fullViewActions?: ReactNode;
   children?: ReactNode;
 }
 
-export function DiagramViewDialog({ tileId, diagram, isFullView, onExitFullView, children }: DiagramViewDialogProps) {
+export function DiagramViewDialog({ tileId, diagram, isFullView, onExitFullView, fullViewActions, children }: DiagramViewDialogProps) {
   const viewerRef = useRef<HTMLDialogElement>(null);
   const onExitFullViewRef = useRef(onExitFullView);
   onExitFullViewRef.current = onExitFullView;
@@ -53,6 +54,7 @@ export function DiagramViewDialog({ tileId, diagram, isFullView, onExitFullView,
             <StrokeIconDrawing icon="diagram" className="tile-accent-icon" />
           </span>
           <span className="tile-title min-w-0 flex-1 truncate" {...TRUNCATED_TOOLTIP_PROPS}>{diagram.fileName}</span>
+          {fullViewActions}
           <button
             type="button"
             className="hud-glyph px-1 text-muted"

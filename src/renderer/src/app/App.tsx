@@ -5,8 +5,8 @@ import { useBoardSelectionStore } from '@renderer/app/stores/boardSelectionStore
 import { notifyError, useNotificationStore } from '@renderer/app/stores/notificationStore';
 import { useSessionActivityStore } from '@renderer/app/stores/sessionActivityStore';
 import { BoardLayoutModeControls, BoardPanel, BoardSwitcherBar, findClaudeTile, useBoardsEditor } from '@renderer/domains/boards';
-import { ConversationSidebarPanel, useProjectColors, useProjectNames } from '@renderer/domains/conversations';
-import { useTileDiagramArrivals } from '@renderer/domains/diagrams';
+import { ConversationSidebarPanel, useConversationTitles, useProjectColors, useProjectNames } from '@renderer/domains/conversations';
+import { DiagramGalleryDialog, useTileDiagramArrivals } from '@renderer/domains/diagrams';
 import { IntegrationBanner, useDiagramFolderTrustQuery } from '@renderer/domains/integration';
 import { disposeLiveTerminalsExcept } from '@renderer/domains/terminal';
 import { AppUpdateBanner, AppVersionIndicator } from '@renderer/domains/updates';
@@ -29,11 +29,14 @@ export function App() {
   const editor = useBoardsEditor();
   const { ensureColor } = useProjectColors();
   const nameOf = useProjectNames();
+  const conversationTitles = useConversationTitles();
   const { activeBoardId, openedBoardIds, focusedTileId, selectBoard, focusTile, setFocusedTile } = useBoardSelectionStore();
   const boardAreaRef = useRef<HTMLDivElement>(null);
   const notify = useNotificationStore((state) => state.notify);
   const { data: diagramFolderTrust } = useDiagramFolderTrustQuery();
   const [trustSetupSessionId, setTrustSetupSessionId] = useState<string>();
+  const [galleryCwd, setGalleryCwd] = useState<string>();
+  const [isGalleryOpen, setIsGalleryOpen] = useState(false);
   useTileDiagramArrivals((tileId, fileName) => editor.updateDiagramDock(tileId, { isOpen: true, selectedFileName: fileName }));
 
   const boards = workspace?.boards ?? [];
@@ -74,7 +77,7 @@ export function App() {
     return boardId;
   };
 
-  const openConversation = (conversation: Conversation, keepOnCurrentBoard = false): void => {
+  const openConversation = (conversation: Pick<Conversation, 'sessionId' | 'cwd'>, keepOnCurrentBoard = false): void => {
     const existing = workspace && findClaudeTile(workspace, conversation.sessionId);
     if (existing) {
       focusTile(existing.boardId, existing.tile.id);
@@ -145,6 +148,10 @@ export function App() {
         onOpenConversation={openConversation}
         onOpenProjectBoard={openProjectBoard}
         onStartSession={startSession}
+        onOpenDiagramGallery={(cwd) => {
+          setGalleryCwd(cwd);
+          setIsGalleryOpen(true);
+        }}
       />
       <main className="flex min-w-0 flex-1 flex-col">
         <AppUpdateBanner />
@@ -180,6 +187,17 @@ export function App() {
           ))}
         </div>
       </main>
+      <DiagramGalleryDialog
+        isOpen={isGalleryOpen}
+        cwd={galleryCwd}
+        projectName={galleryCwd ? nameOf(galleryCwd) : ''}
+        conversationTitles={conversationTitles}
+        onOpenConversation={(source) => {
+          setIsGalleryOpen(false);
+          openConversation(source);
+        }}
+        onClose={() => setIsGalleryOpen(false)}
+      />
       <NotificationBar />
       <ConfirmationDialog />
     </div>

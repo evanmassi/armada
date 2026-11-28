@@ -26,7 +26,7 @@ describe('JsonWorkspaceRepository', () => {
   afterEach(() => rm(dir, { recursive: true, force: true }));
 
   it('returns an empty workspace when no file exists', async () => {
-    expect(await repository.load()).toEqual({ boards: [], projectColors: {}, pinnedSessionIds: [], preferences: { terminalFontSize: 13 }, sidebar: expect.any(Object) });
+    expect(await repository.load()).toEqual({ boards: [], projectColors: {}, pinnedSessionIds: [], pinnedDiagrams: [], preferences: { terminalFontSize: 13 }, sidebar: expect.any(Object) });
   });
 
   it('keeps the last of overlapping saves intact on disk', async () => {

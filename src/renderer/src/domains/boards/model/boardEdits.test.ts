@@ -38,6 +38,7 @@ const workspaceWith = (...tiles: Tile[]): Workspace => ({
   boards: [{ id: 'board', name: 'Board', layoutMode: 'auto', rowWeights: [], lanes: {}, laneOrder: [], tiles }],
   projectColors: { 'C:\\dev': 'red' },
   pinnedSessionIds: [],
+  pinnedDiagrams: [],
   preferences: { terminalFontSize: 13 },
   sidebar: { width: 288, groups: [], projectOrder: [], archivedProjectCwds: [], archivedSessionIds: [], projectAliases: {}, projectExpansion: {} },
 });
@@ -72,6 +73,15 @@ describe('addTile', () => {
   it('places a tile directly after an anchor tile when asked', () => {
     const workspace = addTile(workspaceWith(tile('a', 0, 0, 4, 6), tile('b', 4, 0, 4, 6)), 'board', { kind: 'notes', text: '' }, 'a');
     expect(workspace.boards[0]!.tiles.map((item) => item.kind)).toEqual(['claude', 'notes', 'claude']);
+  });
+
+  it('reopens a conversation in the closed tile that holds its pinned diagrams', () => {
+    const pinnedFrom = (tileId: string, pinnedAt: number) => ({ tileId, fileName: 'flow.html', cwd: 'C:\\dev', sessionId: 'kept', pinnedAt });
+    const withPins = { ...workspaceWith(tile('open', 0, 0, 6, 14)), pinnedDiagrams: [pinnedFrom('older', 1), pinnedFrom('newer', 2), pinnedFrom('open', 3)] };
+    const reopened = addTile(withPins, 'board', { kind: 'claude', sessionId: 'kept', cwd: 'C:\\dev' });
+    expect(tileIds(reopened)).toEqual(['open', 'newer']);
+    const unrelated = addTile(withPins, 'board', { kind: 'claude', sessionId: 'other', cwd: 'C:\\dev' });
+    expect(tileIds(unrelated)[1]).not.toMatch(/older|newer|open/);
   });
 });
 
