@@ -243,7 +243,8 @@ or it is saved. Pan and zoom apply to Mermaid and SVG; an
   user picks. The dock's pin keeps a diagram past cleanup by recording it, with the tile's cwd and session, in `pinnedDiagrams`; the
   file stays where Claude writes it, so a pin follows Claude's edits. Opening a conversation whose pins sit in a closed
   tile's folder gives the new tile that tile's id (`boardEdits` `tileIdFor`), so the pins return to its dock and Claude
-  keeps writing there. `DiagramGalleryDialog`, opened from a project's ⋮
+  keeps writing there. Closing a tile, a lane, or a board whose Claude tiles hold unpinned diagrams asks first and says
+  how many will be deleted (`useUnpinnedDiagramsWarning`); with none, a tile closes as before. `DiagramGalleryDialog`, opened from a project's ⋮
   menu in the sidebar, shows that project's pins grouped under the conversation each came from
   (`model/pinnedDiagramGroups.ts`), the newest pin's group first and unknown sources last as Other; a group's title has
   a button that opens that conversation, closing the gallery. Each card shows a preview (an `.html` page running scaled

@@ -4,6 +4,7 @@ import { useBoardSelectionStore } from '@renderer/app/stores/boardSelectionStore
 import { confirmDestructiveAction } from '@renderer/app/stores/confirmationStore';
 import { useSessionActivityStore } from '@renderer/app/stores/sessionActivityStore';
 import { TRUNCATED_TOOLTIP_PROPS } from '@renderer/app/tooltips';
+import { useUnpinnedDiagramsWarning } from '@renderer/domains/diagrams';
 import { contextMenuOpeningOf, type ContextMenuOpening } from '@renderer/shared/ui/components/ActionContextMenu';
 import { ActivityIndicator } from '@renderer/shared/ui/components/ActivityIndicator';
 import { CollapseToggleButton } from '@renderer/shared/ui/components/CollapseToggleButton';
@@ -29,6 +30,7 @@ interface BoardLaneHeaderProps {
 
 export function BoardLaneHeader({ boardId, lane, name, parentHint, accentColor, isDropTarget = false, onToggleCollapsed, onStartSession, onDragOver, onDrop, onDragLeave }: BoardLaneHeaderProps) {
   const editor = useBoardsEditor();
+  const unpinnedDiagramsWarningFor = useUnpinnedDiagramsWarning();
   const isDimmed = useBoardSelectionStore((state) => state.focusedTileId !== undefined && !lane.tiles.some((tile) => tile.id === state.focusedTileId));
   const [moveMenu, setMoveMenu] = useState<ContextMenuOpening>();
   const activities = useSessionActivityStore(useShallow((state) => lane.tiles.map((tile) => state.byTileId[tile.id]?.state)));
@@ -43,11 +45,16 @@ export function BoardLaneHeader({ boardId, lane, name, parentHint, accentColor, 
   };
 
   const confirmClose = async (): Promise<void> => {
+    const warning = await unpinnedDiagramsWarningFor(lane.tiles);
+    const hasSeveralTiles = lane.tiles.length > 1;
+    const question = hasSeveralTiles
+      ? `Close the ${name} lane and its ${lane.tiles.length} tiles? Their sessions stop; the conversations stay in the sidebar.`
+      : `Close the ${name} lane?`;
     const isConfirmed =
-      lane.tiles.length <= 1 ||
+      (!hasSeveralTiles && !warning) ||
       (await confirmDestructiveAction({
         title: 'Close lane',
-        message: `Close the ${name} lane and its ${lane.tiles.length} tiles? Their sessions stop; the conversations stay in the sidebar.`,
+        message: warning ? `${question} ${warning}` : question,
         actionLabel: 'Close lane',
       }));
     if (isConfirmed) editor.removeTiles(boardId, lane.tiles.map((tile) => tile.id));
