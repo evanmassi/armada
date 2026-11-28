@@ -5,16 +5,23 @@ import { getErrorMessage } from '@renderer/shared/utils/getErrorMessage';
 export const NOTICE_LIFETIME_MS = 6000;
 export const NOTICE_EXIT_MS = 220;
 
+interface NoticeAction {
+  label: string;
+  onSelect(): void;
+}
+
 interface Notice {
   id: string;
   message: string;
   tone: Tone;
   isLeaving: boolean;
   isLasting: boolean;
+  action?: NoticeAction;
 }
 
 interface NoticeOptions {
   isLasting?: boolean;
+  action?: NoticeAction;
 }
 
 interface NotificationState {
@@ -25,9 +32,9 @@ interface NotificationState {
 
 export const useNotificationStore = create<NotificationState>((set, get) => ({
   notices: [],
-  notify: (message, tone, { isLasting = false } = {}) => {
+  notify: (message, tone, { isLasting = false, action } = {}) => {
     const id = crypto.randomUUID();
-    set((state) => ({ notices: [...state.notices, { id, message, tone, isLeaving: false, isLasting }] }));
+    set((state) => ({ notices: [...state.notices, { id, message, tone, isLeaving: false, isLasting, action }] }));
     if (!isLasting) setTimeout(() => get().dismiss(id), NOTICE_LIFETIME_MS);
     return id;
   },

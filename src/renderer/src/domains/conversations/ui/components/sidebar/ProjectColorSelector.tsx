@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { FloatingPanel, type FloatingAnchor } from '@renderer/shared/ui/components/FloatingPanel';
 import { SOFT_PROJECT_COLORS, VIVID_PROJECT_COLORS } from '../../projectColorPalette';
 
 interface ProjectColorSelectorProps {
@@ -11,15 +12,18 @@ const DEFAULT_CUSTOM_COLOR = '#3b82f6';
 const isSameColor = (a: string | undefined, b: string): boolean => a?.toLowerCase() === b.toLowerCase();
 
 export function ProjectColorSelector({ color, onChange }: ProjectColorSelectorProps) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [anchor, setAnchor] = useState<FloatingAnchor>();
   const [customDraft, setCustomDraft] = useState<string>();
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const customInputRef = useRef<HTMLInputElement>(null);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
+  const isOpen = anchor !== undefined;
+  const close = useCallback(() => setAnchor(undefined), []);
 
   const choose = (next: string | undefined): void => {
     onChange(next);
-    setIsOpen(false);
+    close();
   };
 
   // PITFALL: React's onChange on a color input fires on every live picker movement; only the native change event marks the final pick.
@@ -29,11 +33,11 @@ export function ProjectColorSelector({ color, onChange }: ProjectColorSelectorPr
     const commit = (): void => {
       onChangeRef.current(input.value);
       setCustomDraft(undefined);
-      setIsOpen(false);
+      close();
     };
     input.addEventListener('change', commit);
     return () => input.removeEventListener('change', commit);
-  }, [isOpen]);
+  }, [isOpen, close]);
 
   const renderSwatch = (option: string) => (
     <button
@@ -47,36 +51,40 @@ export function ProjectColorSelector({ color, onChange }: ProjectColorSelectorPr
   );
 
   return (
-    <div className="relative mr-1 flex items-center">
+    <div className="mr-1 flex items-center">
       <button
+        ref={buttonRef}
         type="button"
         className="h-[8px] w-[8px] rounded-full border border-muted"
         style={color ? { background: color, borderColor: 'transparent', boxShadow: `0 0 7px ${color}` } : undefined}
-        onClick={() => setIsOpen((value) => !value)}
+        onClick={(event) => setAnchor(isOpen ? undefined : event.currentTarget.getBoundingClientRect())}
         aria-label={color ? `Color ${color}. Change color` : 'Assign a color'}
         aria-expanded={isOpen}
       />
-      {isOpen && (
-        <div className="absolute top-5 left-0 z-10 flex w-max flex-col gap-1.5 border border-edge-strong bg-panel/95 p-2 backdrop-blur">
-          <div className="grid grid-cols-9 gap-1.5">{VIVID_PROJECT_COLORS.map(renderSwatch)}</div>
-          <div className="grid grid-cols-9 gap-1.5">{SOFT_PROJECT_COLORS.map(renderSwatch)}</div>
-          <div className="flex items-center gap-2 pt-1.5">
-            <button type="button" className="readout hud-button hud-button-compact text-muted" onClick={() => customInputRef.current?.click()}>
-              custom
-            </button>
-            <input
-              ref={customInputRef}
-              type="color"
-              className="sr-only"
-              value={customDraft ?? color ?? DEFAULT_CUSTOM_COLOR}
-              onChange={(event) => setCustomDraft(event.target.value)}
-              aria-label="Custom color"
-            />
-            <button type="button" className="readout hud-button hud-button-compact text-muted" onClick={() => choose(undefined)}>
-              none
-            </button>
+      {anchor && (
+        // PITFALL: the native color picker takes focus from the window, so the panel stays open on blur to receive the pick.
+        <FloatingPanel anchor={anchor} triggerRef={buttonRef} shouldCloseOnWindowBlur={false} onClose={close}>
+          <div className="flex w-max flex-col gap-1.5 border border-edge-strong bg-panel/95 p-2 backdrop-blur">
+            <div className="grid grid-cols-9 gap-1.5">{VIVID_PROJECT_COLORS.map(renderSwatch)}</div>
+            <div className="grid grid-cols-9 gap-1.5">{SOFT_PROJECT_COLORS.map(renderSwatch)}</div>
+            <div className="flex items-center gap-2 pt-1.5">
+              <button type="button" className="readout hud-button hud-button-compact text-muted" onClick={() => customInputRef.current?.click()}>
+                custom
+              </button>
+              <input
+                ref={customInputRef}
+                type="color"
+                className="sr-only"
+                value={customDraft ?? color ?? DEFAULT_CUSTOM_COLOR}
+                onChange={(event) => setCustomDraft(event.target.value)}
+                aria-label="Custom color"
+              />
+              <button type="button" className="readout hud-button hud-button-compact text-muted" onClick={() => choose(undefined)}>
+                none
+              </button>
+            </div>
           </div>
-        </div>
+        </FloatingPanel>
       )}
     </div>
   );

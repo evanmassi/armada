@@ -20,6 +20,8 @@ export const cloneRepositoryRequestSchema = z.object({
 
 export type CloneRepositoryRequest = z.infer<typeof cloneRepositoryRequestSchema>;
 
+export type PullResult = { kind: 'pulled'; commitCount: number } | { kind: 'localChanges' } | { kind: 'diverged' };
+
 export interface CloneDestination {
   parentFolder: string;
   existingClone?: string;

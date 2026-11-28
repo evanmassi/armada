@@ -10,7 +10,7 @@ interface BoardTileMoveMenuProps extends ContextMenuOpening {
   onClose(): void;
 }
 
-export function BoardTileMoveMenu({ boardId, tiles, point, isOpenedByKeyboard, onClose }: BoardTileMoveMenuProps) {
+export function BoardTileMoveMenu({ boardId, tiles, onClose, ...opening }: BoardTileMoveMenuProps) {
   const boards = useWorkspaceQuery().data?.boards ?? [];
   const { moveToBoard, moveToNewBoard } = useTileBoardMoves();
   const otherBoards = boards.filter((board) => board.id !== boardId);
@@ -21,5 +21,5 @@ export function BoardTileMoveMenu({ boardId, tiles, point, isOpenedByKeyboard, o
     { label: 'Move to', emphasis: 'New board', onSelect: () => moveToNewBoard(boardId, tiles) },
   ];
 
-  return <ActionContextMenu point={point} isOpenedByKeyboard={isOpenedByKeyboard} entries={entries} onClose={onClose} />;
+  return <ActionContextMenu {...opening} entries={entries} onClose={onClose} />;
 }

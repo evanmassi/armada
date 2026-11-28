@@ -17,6 +17,7 @@ import { ClipboardImageSaver } from '@main/infrastructure/clipboard/ClipboardIma
 import { TileDiagramFiles } from '@main/infrastructure/diagrams/TileDiagramFiles';
 import { FolderOpener } from '@main/infrastructure/folders/FolderOpener';
 import { GitRepositoryCloner } from '@main/infrastructure/git/GitRepositoryCloner';
+import { GitRepositoryPuller } from '@main/infrastructure/git/GitRepositoryPuller';
 import { LinkOpener } from '@main/infrastructure/links/LinkOpener';
 import { FileLogger } from '@main/infrastructure/logging/FileLogger';
 import {
@@ -56,6 +57,7 @@ export interface ServiceContainer {
   tileDiagramFiles: TileDiagramFiles;
   folderOpener: FolderOpener;
   gitRepositoryCloner: GitRepositoryCloner;
+  gitRepositoryPuller: GitRepositoryPuller;
   linkOpener: LinkOpener;
   logger: FileLogger;
 }
@@ -97,6 +99,7 @@ export function createServiceContainer(): ServiceContainer {
     tileDiagramFiles,
     folderOpener,
     gitRepositoryCloner: new GitRepositoryCloner({ logger }),
+    gitRepositoryPuller: new GitRepositoryPuller({ logger }),
     linkOpener: new LinkOpener({ folderOpener, logger }),
     logger,
   };

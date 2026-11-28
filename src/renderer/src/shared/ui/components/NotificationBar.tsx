@@ -21,13 +21,28 @@ export function NotificationBar() {
         >
           <ToneIcon tone={notice.tone} />
           <span className="readout tone-text pt-px">{TONE_LABELS[notice.tone]}</span>
-          <span className="min-w-0 flex-1 wrap-break-word">
-            {notice.message.split(AFTER_PATH_SEPARATOR).map((part, index) => (
-              <Fragment key={index}>
-                {index > 0 && <wbr />}
-                {part}
-              </Fragment>
-            ))}
+          <span className="flex min-w-0 flex-1 flex-col items-start gap-2">
+            <span className="wrap-break-word">
+              {notice.message.split(AFTER_PATH_SEPARATOR).map((part, index) => (
+                <Fragment key={index}>
+                  {index > 0 && <wbr />}
+                  {part}
+                </Fragment>
+              ))}
+            </span>
+            {notice.action && (
+              <button
+                type="button"
+                className="readout hud-button hud-button-compact tone-text"
+                data-tone={notice.tone}
+                onClick={() => {
+                  notice.action?.onSelect();
+                  dismiss(notice.id);
+                }}
+              >
+                {notice.action.label}
+              </button>
+            )}
           </span>
           <button type="button" className="hud-glyph text-muted" data-glyph="×" data-tone="neutral" onClick={() => dismiss(notice.id)} aria-label="Dismiss">
             ×

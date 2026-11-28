@@ -196,7 +196,7 @@ export function ConversationSidebarPanel({ headerControls, footer, onOpenConvers
   return (
     <aside className="flex shrink-0 border-r border-edge bg-ink" style={{ width }}>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="relative z-10 flex items-center gap-1 border-b border-edge bg-panel/80 px-3 py-2 backdrop-blur">
+        <header className="flex items-center gap-1 border-b border-edge bg-panel/80 px-3 py-2 backdrop-blur">
           <img src={armadaIcon} alt="" className="h-4 w-4" />
           <strong className="readout armada-wordmark flex-1">Armada</strong>
           <button type="button" className="readout hud-button shrink-0 whitespace-nowrap text-muted" onClick={() => startSessionInPickedFolder().catch(notifyError)} data-tooltip="Start a session in a folder">

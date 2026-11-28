@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
-import { useOutsidePress } from '../hooks/useOutsidePress';
-import { ActionMenuList, focusFirstMenuItem, type ActionMenuEntry } from './ActionMenuList';
+import { useCallback, useRef, useState, type MouseEvent } from 'react';
+import { ActionContextMenu, type ContextMenuOpening } from './ActionContextMenu';
+import type { ActionMenuEntry } from './ActionMenuList';
 
 interface ActionMenuProps {
   label: string;
@@ -8,30 +8,20 @@ interface ActionMenuProps {
 }
 
 export function ActionMenu({ label, entries }: ActionMenuProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const [opening, setOpening] = useState<ContextMenuOpening>();
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const listRef = useRef<HTMLDivElement>(null);
-  const isOpenedByKeyboard = useRef(false);
-  const close = useCallback(() => setIsOpen(false), []);
-  useOutsidePress(rootRef, close);
-
-  useEffect(() => {
-    if (isOpen && isOpenedByKeyboard.current) focusFirstMenuItem(listRef.current);
-  }, [isOpen]);
+  const close = useCallback(() => setOpening(undefined), []);
 
   const toggle = (event: MouseEvent<HTMLButtonElement>): void => {
-    isOpenedByKeyboard.current = event.detail === 0;
-    setIsOpen((value) => !value);
-  };
-
-  const dismiss = (): void => {
-    close();
-    buttonRef.current?.focus();
+    if (opening) {
+      close();
+      return;
+    }
+    setOpening({ anchor: event.currentTarget.getBoundingClientRect(), isOpenedByKeyboard: event.detail === 0, isEndAligned: true });
   };
 
   return (
-    <div ref={rootRef} className="relative flex items-center">
+    <>
       <button
         ref={buttonRef}
         type="button"
@@ -40,13 +30,11 @@ export function ActionMenu({ label, entries }: ActionMenuProps) {
         onClick={toggle}
         aria-label={label}
         aria-haspopup="menu"
-        aria-expanded={isOpen}
+        aria-expanded={opening !== undefined}
       >
         ⋮
       </button>
-      {isOpen && (
-        <ActionMenuList entries={entries} className="absolute top-5 right-0 z-20" listRef={listRef} onChosen={close} onDismiss={dismiss} />
-      )}
-    </div>
+      {opening && <ActionContextMenu {...opening} entries={entries} triggerRef={buttonRef} onClose={close} />}
+    </>
   );
 }

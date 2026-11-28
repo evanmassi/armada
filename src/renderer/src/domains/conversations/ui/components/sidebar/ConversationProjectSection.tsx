@@ -9,6 +9,8 @@ import { InlineRenameInput } from '@renderer/shared/ui/components/InlineRenameIn
 import { COMMAND_KEY_LABEL, FILE_MANAGER_NAME, isCommandKeyHeld } from '@renderer/shared/utils/commandKey';
 import { applyDragGhost, placementFromPointer, PLACEMENT_LINE_CLASS, type DropPlacement } from '@renderer/shared/utils/dragGhost';
 import { useFolderActions } from '../../../hooks/useFolderActions';
+import { useProjectCanPullQuery } from '../../../hooks/useProjectCanPullQuery';
+import { useProjectPull } from '../../../hooks/useProjectPull';
 import { useProjectAccents, useProjectColors } from '../../../hooks/useProjectColors';
 import { keepRecentConversations, splitArchivedConversations } from '../../../model/conversationSearch';
 import { projectLabel } from '../../../model/projectParentHints';
@@ -77,6 +79,8 @@ export function ConversationProjectSection({
   const { colorOf, setColor } = useProjectColors();
   const accentFor = useProjectAccents();
   const { revealInFileManager, openInEditor } = useFolderActions();
+  const { data: canPull = false } = useProjectCanPullQuery(project.cwd);
+  const pullProject = useProjectPull((cwd) => onStartSession(cwd, false));
   const isAnyDragging = useSidebarDragStore(selectIsSidebarDragging);
   const isBeingDragged = useSidebarDragStore((state) => state.draggingCwd === project.cwd);
   const { beginProjectDrag, endDrag } = useSidebarDragStore.getState();
@@ -125,6 +129,7 @@ export function ConversationProjectSection({
     { label: hasBoard ? 'Go to' : 'Open as', emphasis: 'Board', onSelect: () => onOpenProjectBoard(project) },
     { label: 'Open in', emphasis: FILE_MANAGER_NAME, onSelect: () => revealInFileManager(project.cwd) },
     { label: 'Open in', emphasis: 'VS Code', onSelect: () => openInEditor(project.cwd) },
+    ...(canPull ? ['divider' as const, { label: 'Pull', emphasis: 'latest changes', onSelect: () => void pullProject(project.cwd, projectLabel({ name, parentHint })) }] : []),
     ...(pinnedDiagramCount > 0
       ? ['divider' as const, { label: 'View', emphasis: `pinned diagrams · ${pinnedDiagramCount}`, onSelect: () => onOpenDiagramGallery(project.cwd) }]
       : []),

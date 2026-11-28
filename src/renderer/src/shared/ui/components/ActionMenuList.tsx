@@ -1,4 +1,4 @@
-import type { CSSProperties, KeyboardEvent, Ref } from 'react';
+import type { KeyboardEvent, Ref } from 'react';
 
 export interface ActionMenuItem {
   label: string;
@@ -15,8 +15,6 @@ export type ActionMenuEntry = ActionMenuItem | ActionMenuSubmenu | 'divider';
 
 interface ActionMenuListProps {
   entries: ActionMenuEntry[];
-  className: string;
-  style?: CSSProperties;
   listRef?: Ref<HTMLDivElement>;
   onChosen(): void;
   onDismiss(): void;
@@ -31,7 +29,7 @@ const isSubmenu = (entry: ActionMenuEntry): entry is ActionMenuSubmenu => typeof
 
 export const focusFirstMenuItem = (list: HTMLElement | null): void => list?.querySelector<HTMLElement>(MENU_ITEM_SELECTOR)?.focus();
 
-export function ActionMenuList({ entries, className, style, listRef, onChosen, onDismiss }: ActionMenuListProps) {
+export function ActionMenuList({ entries, listRef, onChosen, onDismiss }: ActionMenuListProps) {
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     event.stopPropagation();
     if (event.key === 'Escape') {
@@ -79,7 +77,7 @@ export function ActionMenuList({ entries, className, style, listRef, onChosen, o
   };
 
   return (
-    <div ref={listRef} role="menu" tabIndex={-1} className={`${className} ${MENU_SURFACE_CLASS}`} style={style} onKeyDown={handleKeyDown}>
+    <div ref={listRef} role="menu" tabIndex={-1} className={MENU_SURFACE_CLASS} onKeyDown={handleKeyDown}>
       {entries.map(renderEntry)}
     </div>
   );

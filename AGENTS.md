@@ -105,7 +105,7 @@ src/main/
 │   ├── claude/       # ClaudeProjectsReader + conversationJsonlParser, ClaudeHookInbox, ClaudeUsageFile, ClaudeSessionStatusFiles, ClaudeUsageProbe + usageProbeOutputParser, ClaudeSettingsFile + claudeSettingsIntegration, ClaudeFolderTrust + claudeTrustRecords, ClaudeRelayScripts
 │   ├── diagrams/     # TileDiagramFiles (list, read, watch, prune), diagramPageProtocol (serves .html diagrams)
 │   ├── folders/      # FolderOpener: Explorer or Finder, and VS Code; usualProjectsFolder: where most projects sit
-│   ├── git/          # GitRepositoryCloner: clones a GitHub repository, or finds it already cloned
+│   ├── git/          # gitCommand (find and run git), GitRepositoryCloner (clone, or find it already cloned), GitRepositoryPuller (fast-forward pull)
 │   ├── links/        # LinkOpener + linkTargets + binaryFileCheck: the only judge of what a clicked terminal link opens
 │   ├── clipboard/    # ClipboardImageSaver: a copied screenshot written to userData/clipboard-images
 │   ├── updates/      # AppUpdater: electron-updater against GitHub Releases, packaged app only
@@ -206,7 +206,13 @@ purpose: a second `@shared` for renderer-local code would collide with the cross
   folder picker at the folder holding the most projects (`useRepositoryCloning`). A picked folder that already holds
   the repository opens it with a warning; otherwise `GitRepositoryCloner` runs `git clone` over https with terminal
   prompts off and a 10-minute limit, a lasting Cloning notice gives way to a Done one, and a Claude tile opens in the
-  new folder on the board current when the clone finishes.
+  new folder on the board current when the clone finishes. A project whose folder is the root of a git repository gets
+  Pull latest changes in its ⋮ menu (`useProjectCanPullQuery`, `useProjectPull`): it asks first while a session in that
+  project works, then `GitRepositoryPuller` (one pull per folder at a time) refuses when tracked files have uncommitted
+  changes and otherwise runs `git pull --ff-only`, reporting the commits pulled, that it is up to date, or why git could
+  not (no branch, no remote branch, sign-in). Uncommitted changes or commits on both sides end in a warning, replacing
+  the project's last one, whose Open session button starts a session in the project to sort it out. Every git run
+  drops inherited repository overrides (`GIT_DIR` and the like) and terminal prompts (`gitCommand`).
 - `boards` owns Tile placement, size, and order. Tiles come in three kinds (`claude`, `shell`, `notes`), a
   discriminated union in the schema; files written before kinds existed default to `claude`. A Claude tile references
   a session by id and nothing else; it asks `conversations` for its title and accent. New tiles insert after the
@@ -282,6 +288,9 @@ or it is saved. Pan and zoom apply to Mermaid and SVG; an
   keyboard focus, in the same fixed layer as the rings, tinted by the control's `--hud-line` (else the tile or project
   color). `TRUNCATED_TOOLTIP_PROPS` on a truncating name shows its full text, only while it is cut off. Never use `title`
   for a hover hint; Electron draws it in the system style. An iframe keeps `title` as its name.
+- Popovers float above every scrolling container: `FloatingPanel` in `shared/ui` portals to the body, places itself
+  under its anchor (or above it when there is no room), and closes on an outside press, scroll, resize, or window blur.
+  ⋮ menus (`ActionMenu`), right-click menus (`ActionContextMenu`), and the project color picker all use it.
 
 ---
 
@@ -303,7 +312,7 @@ Every error toast goes through `notifyError` in `app/stores/notificationStore.ts
 error state from `isError`. A mutation hook's own `onError` never toasts; it does cache reactions only. The only
 other callers are fire-and-forget IPC calls outside a mutation: the terminal model's session open, link open, copy, paste,
 and saving a clipboard image, picking a folder to start a session in or clone a repository into, and opening a web link clicked in a diagram page. Notices are toned plates in the corner (`NotificationBar`) that drain away, or, with `isLasting`, stay without a
-drain bar until their caller dismisses them (a clone in progress); an error is
+drain bar until dismissed (a clone or pull in progress), and may carry one action button (Open session); an error is
 `danger`. A destructive action asks through `confirmDestructiveAction` in `app/stores/confirmationStore.ts`, which
 opens the one `ConfirmationDialog`; never `window.confirm`.
 
