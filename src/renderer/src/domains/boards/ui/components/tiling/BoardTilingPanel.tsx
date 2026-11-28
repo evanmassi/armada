@@ -1,6 +1,6 @@
 import { useRef, useState, type DragEvent } from 'react';
 import type { Board, Tile } from '@shared/workspace/workspaceSchemas';
-import { useProjectAccents, useProjectNames } from '@renderer/domains/conversations';
+import { useProjectAccents, useProjectNameParts } from '@renderer/domains/conversations';
 import { DragSplitter } from '@renderer/shared/ui/components/DragSplitter';
 import { useBoardsEditor } from '../../../hooks/useBoardsEditor';
 import { useElementRegistry } from '../../../hooks/useElementRegistry';
@@ -33,7 +33,7 @@ interface BoardTilingPanelProps {
 
 export function BoardTilingPanel({ board, shouldMountTerminals, onOpenShell, onStartSession }: BoardTilingPanelProps) {
   const editor = useBoardsEditor();
-  const nameOf = useProjectNames();
+  const namePartsOf = useProjectNameParts();
   const accentFor = useProjectAccents();
   const lane = computeLanes(board)[0];
   const accentColor = lane ? accentFor(lane.key) : 'transparent';
@@ -124,7 +124,7 @@ export function BoardTilingPanel({ board, shouldMountTerminals, onOpenShell, onS
   return (
     <div className={`flex h-full flex-col p-2 ${seam.isDragging ? 'select-none [&_*]:transition-none' : ''}`}>
       <div className="flex min-h-0 flex-1 flex-col border" style={{ borderColor: `color-mix(in srgb, ${accentColor} 30%, transparent)` }}>
-        {lane && <BoardLaneHeader boardId={board.id} lane={lane} name={nameOf(lane.key)} accentColor={accentColor} onStartSession={() => onStartSession(lane.key)} />}
+        {lane && <BoardLaneHeader boardId={board.id} lane={lane} {...namePartsOf(lane.key)} accentColor={accentColor} onStartSession={() => onStartSession(lane.key)} />}
         <div className="flex min-h-0 flex-1 gap-1 p-1">
           <div ref={mainAreaRef} className="flex min-w-0 flex-col gap-1 transition-[flex-grow] duration-200" style={{ flexGrow: mainAreaShare, flexBasis: 0 }}>
             {rows.map((row, rowIndex) => (

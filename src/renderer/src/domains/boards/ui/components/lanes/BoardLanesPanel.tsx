@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import type { Board } from '@shared/workspace/workspaceSchemas';
 import { useBoardSelectionStore } from '@renderer/app/stores/boardSelectionStore';
-import { useProjectAccents, useProjectNames } from '@renderer/domains/conversations';
+import { useProjectAccents, useProjectNameParts } from '@renderer/domains/conversations';
 import { DragSplitter } from '@renderer/shared/ui/components/DragSplitter';
 import { useBoardsEditor } from '../../../hooks/useBoardsEditor';
 import { useElementRegistry } from '../../../hooks/useElementRegistry';
@@ -23,7 +23,7 @@ interface BoardLanesPanelProps {
 }
 
 export function BoardLanesPanel({ board, shouldMountTerminals, onOpenShell, onStartSession }: BoardLanesPanelProps) {
-  const nameOf = useProjectNames();
+  const namePartsOf = useProjectNameParts();
   const accentFor = useProjectAccents();
   const editor = useBoardsEditor();
   const seam = useSeamDrag();
@@ -105,7 +105,7 @@ export function BoardLanesPanel({ board, shouldMountTerminals, onOpenShell, onSt
             <BoardLaneHeader
               boardId={board.id}
               lane={lane}
-              name={nameOf(lane.key)}
+              {...namePartsOf(lane.key)}
               accentColor={laneAccent(lane)}
               isDropTarget={dropTargetLaneKey === lane.key}
               onToggleCollapsed={() => editor.toggleLaneCollapsed(board.id, lane.key)}

@@ -18,7 +18,8 @@ import { ProjectColorSelector } from './ProjectColorSelector';
 
 interface ConversationProjectSectionProps {
   project: Project;
-  displayName: string;
+  name: string;
+  parentHint?: string;
   isArchived: boolean;
   isExpanded: boolean;
   isForcedOpen: boolean;
@@ -42,7 +43,8 @@ interface ConversationProjectSectionProps {
 
 export function ConversationProjectSection({
   project,
-  displayName,
+  name,
+  parentHint,
   isArchived,
   isExpanded,
   isForcedOpen,
@@ -82,7 +84,7 @@ export function ConversationProjectSection({
   const handleDragStart = (event: DragEvent<HTMLElement>): void => {
     event.dataTransfer.setData(PROJECT_DRAG_MIME, project.cwd);
     event.dataTransfer.effectAllowed = 'move';
-    applyDragGhost(event, displayName, accentFor(project.cwd));
+    applyDragGhost(event, name, accentFor(project.cwd));
     // PITFALL: collapsing or dimming the source inside dragstart makes Chromium cancel the drag; defer one tick.
     window.setTimeout(() => beginProjectDrag(project.cwd));
   };
@@ -156,7 +158,7 @@ export function ConversationProjectSection({
         <ProjectColorSelector color={colorOf(project.cwd)} onChange={(color) => setColor(project.cwd, color)} />
         {isRenaming ? (
           <InlineRenameInput
-            initialValue={displayName}
+            initialValue={name}
             label="Project name"
             onCommit={(alias) => {
               onRename(project.cwd, alias);
@@ -174,7 +176,8 @@ export function ConversationProjectSection({
             {...ROW_ORIGIN_CLICK_PROPS}
             data-tooltip={`${project.cwd}\nF2 renames. ${COMMAND_KEY_LABEL}+Up/Down moves.`}
           >
-            <span className="truncate font-ui text-[15px] font-semibold tracking-wide">{displayName}</span>
+            <span className="truncate font-ui text-[15px] font-semibold tracking-wide">{name}</span>
+            {parentHint && <span className="shrink-0 text-[12px] text-muted">{parentHint}</span>}
             <span className="shrink-0 text-muted" aria-hidden="true">·</span>
             <span className="readout shrink-0 text-[12px] text-fg">{active.length}</span>
           </button>
@@ -189,7 +192,7 @@ export function ConversationProjectSection({
         >
           +
         </button>
-        <ActionMenu label={`${displayName} actions`} entries={menuEntries} />
+        <ActionMenu label={`${name} actions`} entries={menuEntries} />
       </header>
       {isOpen && (
         <div className="project-conversations flex flex-col pb-1">

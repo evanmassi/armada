@@ -13,7 +13,7 @@ import { DragSplitter } from '@renderer/shared/ui/components/DragSplitter';
 import type { DropPlacement } from '@renderer/shared/utils/dragGhost';
 import { getErrorMessage } from '@renderer/shared/utils/getErrorMessage';
 import { usePinnedSessions } from '../../../hooks/usePinnedSessions';
-import { useProjectNames } from '../../../hooks/useProjectNames';
+import { useProjectNameParts, useProjectNames } from '../../../hooks/useProjectNames';
 import { useProjectsQuery } from '../../../hooks/useProjectsQuery';
 import { useSidebarEditor } from '../../../hooks/useSidebarEditor';
 import { filterProjects, findPinnedConversations, isRecentlyActive } from '../../../model/conversationSearch';
@@ -39,6 +39,7 @@ export function ConversationSidebarPanel({ headerControls, footer, onOpenConvers
   const sidebar = workspace?.sidebar;
   const { pinnedSessionIds, isPinned, togglePin } = usePinnedSessions();
   const nameOf = useProjectNames();
+  const namePartsOf = useProjectNameParts();
   const editor = useSidebarEditor();
   const byTileId = useSessionActivityStore((state) => state.byTileId);
   const activeBoardId = useBoardSelectionStore((state) => state.activeBoardId);
@@ -160,7 +161,7 @@ export function ConversationSidebarPanel({ headerControls, footer, onOpenConvers
             <ConversationProjectSection
               key={project.cwd}
               project={project}
-              displayName={nameOf(project.cwd)}
+              {...namePartsOf(project.cwd)}
               isArchived={isArchivedSection}
               isExpanded={sidebar?.projectExpansion[project.cwd] ?? (!isArchivedSection && isRecentlyActive(project, openedAt.current))}
               isForcedOpen={isSearching}

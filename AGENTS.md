@@ -197,7 +197,9 @@ purpose: a second `@shared` for renderer-local code would collide with the cross
   tree: groups are spaced apart under capitalized names, and a project's conversations indent under its name beside a
   guide line in the project color, which the open conversation's row lights up. A row's archive and pin buttons take
   no width until hover or focus slides them in. A project lists its five most recent conversations plus any open in a
-  tile, with a show more line for the rest; a search lists every match. Clone a GitHub repo, in the sidebar header's ⋮
+  tile, with a show more line for the rest; a search lists every match. Projects that would show the same name, and
+  carry no alias, add their parent folder after it, dimmed in the sidebar and lane headers and after a dot in plain
+  text such as a new board's name (`model/projectParentHints.ts`, `useProjectNameParts`). Clone a GitHub repo, in the sidebar header's ⋮
   menu, opens `CloneRepositoryDialog`: a pasted link is read by `model/gitHubRepositoryLink.ts` and a plate under the
   field says which repository it clones or that it is not one. Clone opens main's folder picker at the folder holding
   the most projects (`useRepositoryCloning`), `GitRepositoryCloner` runs `git clone` over https

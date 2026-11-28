@@ -17,6 +17,7 @@ interface BoardLaneHeaderProps {
   boardId: string;
   lane: Lane;
   name: string;
+  parentHint?: string;
   accentColor: string;
   isDropTarget?: boolean;
   onToggleCollapsed?(): void;
@@ -26,7 +27,7 @@ interface BoardLaneHeaderProps {
   onDragLeave?(): void;
 }
 
-export function BoardLaneHeader({ boardId, lane, name, accentColor, isDropTarget = false, onToggleCollapsed, onStartSession, onDragOver, onDrop, onDragLeave }: BoardLaneHeaderProps) {
+export function BoardLaneHeader({ boardId, lane, name, parentHint, accentColor, isDropTarget = false, onToggleCollapsed, onStartSession, onDragOver, onDrop, onDragLeave }: BoardLaneHeaderProps) {
   const editor = useBoardsEditor();
   const isDimmed = useBoardSelectionStore((state) => state.focusedTileId !== undefined && !lane.tiles.some((tile) => tile.id === state.focusedTileId));
   const [moveMenu, setMoveMenu] = useState<ContextMenuOpening>();
@@ -67,7 +68,10 @@ export function BoardLaneHeader({ boardId, lane, name, accentColor, isDropTarget
     >
       {moveMenu && <BoardTileMoveMenu boardId={boardId} tiles={lane.tiles} {...moveMenu} onClose={() => setMoveMenu(undefined)} />}
       {onToggleCollapsed && <CollapseToggleButton isCollapsed={isCollapsed} target={name} collapsesToward="left" onToggle={onToggleCollapsed} />}
-      <span className={`truncate text-[12px] ${isCollapsed ? '[writing-mode:vertical-rl]' : 'tile-project-plate'}`} {...TRUNCATED_TOOLTIP_PROPS}>{name}</span>
+      <span className={`truncate text-[12px] ${isCollapsed ? '[writing-mode:vertical-rl]' : 'tile-project-plate'}`} {...TRUNCATED_TOOLTIP_PROPS}>
+        {name}
+        {parentHint && <span className="text-muted"> {parentHint}</span>}
+      </span>
       {isCollapsed ? (
         <span className="flex flex-col gap-1">{activityDots}</span>
       ) : (
