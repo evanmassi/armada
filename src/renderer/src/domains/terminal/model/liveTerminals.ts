@@ -171,7 +171,7 @@ class LiveTerminalEntry implements LiveTerminal {
     const { setActivity } = useSessionActivityStore.getState();
     const { setStatus, clearStatus } = useSessionStatusStore.getState();
     let boundSessionId = this.launch.kind === 'claude' ? this.launch.sessionId : undefined;
-    const activity = createActivityTracker((state) => setActivity(tileId, boundSessionId, state));
+    const activity = createActivityTracker((state, backgroundTasks) => setActivity(tileId, boundSessionId, state, backgroundTasks));
     const size = { cols: terminal.cols, rows: terminal.rows };
     const request: OpenSessionRequest =
       this.launch.kind === 'claude'
@@ -204,7 +204,7 @@ class LiveTerminalEntry implements LiveTerminal {
               boundSessionId = event.sessionId;
               this.onSessionRebound(event.sessionId);
             }
-            activity.recordHookEvent(event.kind);
+            activity.recordHookEvent(event);
           }),
           armadaClient.sessions.onStatus((status) => {
             if (status.terminalId === terminalId && status.sessionId === boundSessionId) setStatus(tileId, status);

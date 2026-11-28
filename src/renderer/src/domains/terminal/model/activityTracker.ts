@@ -1,4 +1,4 @@
-import type { ClaudeHookEventKind } from '@shared/sessions/sessionSchemas';
+import type { ClaudeHookEvent, ClaudeHookEventKind } from '@shared/sessions/sessionSchemas';
 import type { ActivityState } from '@renderer/app/stores/sessionActivityStore';
 
 const ENTER = '\r';
@@ -11,26 +11,36 @@ const STATE_BY_HOOK_EVENT: Record<ClaudeHookEventKind, ActivityState> = {
   permissionRequested: 'approval',
 };
 
+type ActivityHookEvent = Pick<ClaudeHookEvent, 'kind' | 'backgroundTasks'>;
+
 interface ActivityTracker {
-  recordHookEvent(kind: ClaudeHookEventKind): void;
+  recordHookEvent(event: ActivityHookEvent): void;
   recordInput(data: string): void;
   recordExit(): void;
 }
 
-export function createActivityTracker(onChange: (state: ActivityState) => void): ActivityTracker {
-  let state: ActivityState = 'idle';
+type ActivityChangeHandler = (state: ActivityState, backgroundTasks: readonly string[]) => void;
 
-  const set = (next: ActivityState, isForced = false): void => {
-    if (state === 'exited' || (!isForced && next === state)) return;
+const stateOf = ({ kind, backgroundTasks = [] }: ActivityHookEvent): ActivityState =>
+  kind === 'turnEnded' && backgroundTasks.length > 0 ? 'background' : STATE_BY_HOOK_EVENT[kind];
+
+export function createActivityTracker(onChange: ActivityChangeHandler): ActivityTracker {
+  let state: ActivityState = 'idle';
+  let backgroundTasks: readonly string[] = [];
+
+  const set = (next: ActivityState, nextBackgroundTasks: readonly string[] = [], isForced = false): void => {
+    const isUnchanged = next === state && nextBackgroundTasks.join('\n') === backgroundTasks.join('\n');
+    if (state === 'exited' || (!isForced && isUnchanged)) return;
     state = next;
-    onChange(next);
+    backgroundTasks = nextBackgroundTasks;
+    onChange(state, backgroundTasks);
   };
 
-  onChange(state);
+  onChange(state, backgroundTasks);
 
   return {
     // PITFALL: a session start after /clear re-emits idle even when already idle so the store republishes under the new session id.
-    recordHookEvent: (kind) => set(STATE_BY_HOOK_EVENT[kind], kind === 'sessionStarted'),
+    recordHookEvent: (event) => set(stateOf(event), event.backgroundTasks, event.kind === 'sessionStarted'),
     recordInput: (data) => {
       const isEnter = data.includes(ENTER);
       const isEscape = data === ESCAPE;

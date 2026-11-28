@@ -7,7 +7,7 @@ import { useNotificationStore } from '@renderer/app/stores/notificationStore';
 import { useSessionActivityStore, type ActivityState } from '@renderer/app/stores/sessionActivityStore';
 import { armadaClient } from '@renderer/infrastructure/ipc/armadaClient';
 
-const BUSY_STATES: ReadonlySet<ActivityState | undefined> = new Set(['working', 'approval']);
+const BUSY_STATES: ReadonlySet<ActivityState | undefined> = new Set(['working', 'background', 'approval']);
 
 const commitsPulled = (count: number): string => (count === 1 ? '1 commit' : `${count} commits`);
 

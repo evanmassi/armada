@@ -35,7 +35,10 @@ Sessions are spawned as `claude` for a new conversation or `claude --resume <ses
 with an argv array, never a shell string. `scripts/claudeHookRelay.cjs`, installed into `~/.claude/settings.json`
 for SessionStart, UserPromptSubmit, Stop, and the permission Notification, reports each event through a
 file inbox under `userData` (`ClaudeHookInbox`). A `/clear` or `/resume` typed inside a tile rotates the Claude session
-id under the tile and the tile rebinds to it; the other events drive the tile's activity state.
+id under the tile and the tile rebinds to it; the other events drive the tile's activity state. A Stop also carries
+Claude Code's `background_tasks` (subagents, background shells, monitors still running), which the relay passes on as
+their descriptions; a turn that ends with any left shows background instead of waiting, and the task's report back
+arrives as a UserPromptSubmit.
 
 The same install wraps the user's `statusLine` command in `scripts/claudeStatusLineRelay.cjs`, the original command
 base64-encoded as its argument. Only the status line input carries `rate_limits`; hooks do not. Inside a tile the relay
@@ -179,8 +182,8 @@ purpose: a second `@shared` for renderer-local code would collide with the cross
   workspace. Board edits live in `domains/boards/model/boardEdits.ts`, color edits in
   `domains/conversations/model/projectColorEdits.ts`.
 - **UI state**: Zustand. `boardSelectionStore` (active board, opened boards, focused tile), `sessionActivityStore`
-  (per-tile working / waiting / approval / idle / exited, driven by Claude hook events, Enter and Escape typed into the
-  tile, and process exit),
+  (per-tile working / background / waiting / approval / idle / exited, with the running background tasks' descriptions,
+  driven by Claude hook events, Enter and Escape typed into the tile, and process exit),
   `sessionStatusStore` (per-tile model, effort, context window, folder, git branch, lines changed, and run time from the status line
   relay), `notificationStore`.
 - Never store main-owned data in Zustand.
@@ -325,7 +328,8 @@ accent as `info`, and `success` (green) for done; `data-tone` on any element set
 their line box, so plain flex centering lines text up with icons and framed buttons.
 
 **Activity states** draw through one component, `ActivityIndicator` in `shared/ui`, wherever they appear (tile status,
-lane headers, sidebar rows, board tabs): a stepping star for working, a white target for waiting, a hollow-and-solid
+lane headers, sidebar rows, board tabs): a stepping star for working, a faded star with a dot orbiting it for background
+work (the tile reads "background · N" and its tooltip lists the tasks), a white target for waiting, a hollow-and-solid
 amber beacon for approval, a grey dot for idle, a ring for exited. Every star and beacon runs on the page clock, so
 they step together (`shared/ui/hooks/usePageClockAnimations.ts`). The working word in a tile shimmers: every second
 turn of the star, as it blooms, a lighter tint passes through its letters, one per star step.

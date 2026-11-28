@@ -24,9 +24,9 @@ export const TILE_DRAG_HANDLE_CLASS = 'tile-drag-handle';
 
 export type ArrowDirection = 'left' | 'right' | 'up' | 'down';
 
-const STATUS_TONES: Record<ActivityState, string> = { working: 'text-accent', waiting: 'text-fg', approval: 'text-warning', idle: 'text-muted', exited: 'text-muted' };
+const STATUS_TONES: Record<ActivityState, string> = { working: 'text-accent', background: 'text-accent/55', waiting: 'text-fg', approval: 'text-warning', idle: 'text-muted', exited: 'text-muted' };
 
-const STATES_WITH_ICON = new Set<ActivityState>(['working', 'waiting', 'approval']);
+const STATES_WITH_ICON = new Set<ActivityState>(['working', 'background', 'waiting', 'approval']);
 
 const ARROW_KEYS: Record<string, ArrowDirection> = {
   ArrowLeft: 'left',
@@ -66,6 +66,7 @@ export function BoardTileFrame({ boardId, tile, shouldMountTerminal, isCollapsib
   const setFocusedTile = useBoardSelectionStore((state) => state.setFocusedTile);
   const focusTileBody = useBoardSelectionStore((state) => state.focusTileBody);
   const activity = useSessionActivityStore((state) => state.byTileId[tile.id]?.state);
+  const backgroundTasks = useSessionActivityStore((state) => state.byTileId[tile.id]?.backgroundTasks);
   const tileFrameRef = useRef<HTMLDivElement>(null);
   const titleBarRef = useRef<HTMLDivElement>(null);
   const [launchCount, setLaunchCount] = useState(0);
@@ -104,10 +105,12 @@ export function BoardTileFrame({ boardId, tile, shouldMountTerminal, isCollapsib
     <span
       className={`tile-status readout ml-auto inline-flex shrink-0 items-baseline gap-1.5 text-[11px] ${activity ? STATUS_TONES[activity] : 'text-muted'}`}
       data-tone={activity === 'approval' ? 'warning' : undefined}
-      data-tooltip={tile.cwd}
+      data-tooltip={activity === 'background' && backgroundTasks ? backgroundTasks.join('\n') : tile.cwd}
     >
       {activity && STATES_WITH_ICON.has(activity) && <ActivityIndicator state={activity} />}
-      {activity === 'working' ? <BoardTileWorkingIndicator word={activity} /> : (activity ?? 'idle')}
+      {activity === 'working' && <BoardTileWorkingIndicator word={activity} />}
+      {activity === 'background' && `background · ${backgroundTasks?.length ?? 0}`}
+      {activity !== 'working' && activity !== 'background' && (activity ?? 'idle')}
     </span>
   );
 

@@ -8,6 +8,7 @@ interface ActivityIndicatorProps {
 
 const ACTIVITY_STYLES: Record<ActivityState, { className: string; label: string }> = {
   working: { className: 'activity-star text-accent', label: 'Claude is working' },
+  background: { className: 'activity-satellite text-accent/55', label: 'Working in the background' },
   waiting: { className: 'activity-target text-fg', label: 'Waiting for you' },
   approval: { className: 'activity-beacon text-warning', label: 'Needs your approval' },
   idle: { className: 'activity-dot bg-muted', label: 'Open' },

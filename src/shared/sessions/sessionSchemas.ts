@@ -39,6 +39,7 @@ export const claudeHookEventSchema = terminalRefSchema.extend({
   sessionId: z.string().uuid(),
   kind: z.enum(CLAUDE_HOOK_EVENT_KINDS),
   source: z.enum(SESSION_START_SOURCES).optional(),
+  backgroundTasks: z.array(z.string().max(200)).max(50).optional(),
 });
 
 export const sessionStatusSchema = terminalRefSchema.extend({
