@@ -2,11 +2,10 @@ import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type K
 import type { Tile } from '@shared/workspace/workspaceSchemas';
 import { tileFocusMoveOf } from '@renderer/app/keyboardShortcuts';
 import { useBoardSelectionStore } from '@renderer/app/stores/boardSelectionStore';
-import { confirmDestructiveAction } from '@renderer/app/stores/confirmationStore';
 import { useSessionActivityStore, type ActivityState } from '@renderer/app/stores/sessionActivityStore';
 import { TRUNCATED_TOOLTIP_PROPS } from '@renderer/app/tooltips';
 import { useFolderActions } from '@renderer/domains/conversations';
-import { DiagramDockPanel, useUnpinnedDiagramsWarning } from '@renderer/domains/diagrams';
+import { DiagramDockPanel } from '@renderer/domains/diagrams';
 import { disposeLiveTerminal, TerminalSessionTile } from '@renderer/domains/terminal';
 import { contextMenuOpeningOf, type ContextMenuOpening } from '@renderer/shared/ui/components/ActionContextMenu';
 import { ActivityIndicator } from '@renderer/shared/ui/components/ActivityIndicator';
@@ -14,6 +13,7 @@ import { CollapseToggleButton } from '@renderer/shared/ui/components/CollapseTog
 import { StrokeIconButton, StrokeIconDrawing } from '@renderer/shared/ui/components/StrokeIconButton';
 import { FILE_MANAGER_NAME } from '@renderer/shared/utils/commandKey';
 import { useBoardsEditor } from '../../../hooks/useBoardsEditor';
+import { useTileCloseConfirmation } from '../../../hooks/useTileCloseConfirmation';
 import { useTilePresentation } from '../../../hooks/useTilePresentation';
 import { BoardNotesTile } from '../notes/BoardNotesTile';
 import { BoardTileMoveMenu } from './BoardTileMoveMenu';
@@ -71,15 +71,14 @@ export function BoardTileFrame({ boardId, tile, shouldMountTerminal, isCollapsib
   const [launchCount, setLaunchCount] = useState(0);
   const [moveMenu, setMoveMenu] = useState<ContextMenuOpening>();
   const editor = useBoardsEditor();
-  const unpinnedDiagramsWarningFor = useUnpinnedDiagramsWarning();
+  const confirmTileClose = useTileCloseConfirmation();
   const { revealInFileManager, openInEditor } = useFolderActions();
   const { title, accentColor } = useTilePresentation()(tile);
   const { cwd } = tile;
   const isCollapsed = isCollapsible && tile.isCollapsed;
   const isStatusInTitleRow = tile.kind === 'claude' ? isCollapsed : activity === 'exited';
   const closeTile = async (): Promise<void> => {
-    const warning = await unpinnedDiagramsWarningFor([tile]);
-    const isConfirmed = !warning || (await confirmDestructiveAction({ title: 'Close tile', message: `Close this tile? ${warning}`, actionLabel: 'Close tile' }));
+    const isConfirmed = await confirmTileClose([tile], { title: 'Close tile', question: 'Close this tile?', actionLabel: 'Close tile', asksWithoutWarning: false });
     if (isConfirmed) editor.removeTiles(boardId, [tile.id]);
   };
   const relaunch = (): void => {

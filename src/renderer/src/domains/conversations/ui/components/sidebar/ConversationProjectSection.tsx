@@ -11,6 +11,7 @@ import { applyDragGhost, placementFromPointer, PLACEMENT_LINE_CLASS, type DropPl
 import { useFolderActions } from '../../../hooks/useFolderActions';
 import { useProjectAccents, useProjectColors } from '../../../hooks/useProjectColors';
 import { keepRecentConversations, splitArchivedConversations } from '../../../model/conversationSearch';
+import { projectLabel } from '../../../model/projectParentHints';
 import { PROJECT_DRAG_MIME } from '../../../model/sidebarDragTypes';
 import { selectIsSidebarDragging, useSidebarDragStore } from '../../../stores/sidebarDragStore';
 import { ConversationRow } from './ConversationRow';
@@ -88,7 +89,7 @@ export function ConversationProjectSection({
   const handleDragStart = (event: DragEvent<HTMLElement>): void => {
     event.dataTransfer.setData(PROJECT_DRAG_MIME, project.cwd);
     event.dataTransfer.effectAllowed = 'move';
-    applyDragGhost(event, name, accentFor(project.cwd));
+    applyDragGhost(event, projectLabel({ name, parentHint }), accentFor(project.cwd));
     // PITFALL: collapsing or dimming the source inside dragstart makes Chromium cancel the drag; defer one tick.
     window.setTimeout(() => beginProjectDrag(project.cwd));
   };
@@ -199,7 +200,7 @@ export function ConversationProjectSection({
         >
           +
         </button>
-        <ActionMenu label={`${name} actions`} entries={menuEntries} />
+        <ActionMenu label={`${projectLabel({ name, parentHint })} actions`} entries={menuEntries} />
       </header>
       {isOpen && (
         <div className="project-conversations flex flex-col pb-1">

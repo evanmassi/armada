@@ -55,7 +55,7 @@ export interface ServiceContainer {
   clipboardImageSaver: ClipboardImageSaver;
   tileDiagramFiles: TileDiagramFiles;
   folderOpener: FolderOpener;
-  repositoryCloner: GitRepositoryCloner;
+  gitRepositoryCloner: GitRepositoryCloner;
   linkOpener: LinkOpener;
   logger: FileLogger;
 }
@@ -96,7 +96,7 @@ export function createServiceContainer(): ServiceContainer {
     clipboardImageSaver: new ClipboardImageSaver({ imagesDir: getClipboardImagesDir(), logger }),
     tileDiagramFiles,
     folderOpener,
-    repositoryCloner: new GitRepositoryCloner({ logger }),
+    gitRepositoryCloner: new GitRepositoryCloner({ logger }),
     linkOpener: new LinkOpener({ folderOpener, logger }),
     logger,
   };

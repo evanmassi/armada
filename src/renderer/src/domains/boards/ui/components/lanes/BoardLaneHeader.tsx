@@ -1,15 +1,15 @@
 import { useState, type CSSProperties, type DragEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useBoardSelectionStore } from '@renderer/app/stores/boardSelectionStore';
-import { confirmDestructiveAction } from '@renderer/app/stores/confirmationStore';
 import { useSessionActivityStore } from '@renderer/app/stores/sessionActivityStore';
 import { TRUNCATED_TOOLTIP_PROPS } from '@renderer/app/tooltips';
-import { useUnpinnedDiagramsWarning } from '@renderer/domains/diagrams';
+import { projectLabel } from '@renderer/domains/conversations';
 import { contextMenuOpeningOf, type ContextMenuOpening } from '@renderer/shared/ui/components/ActionContextMenu';
 import { ActivityIndicator } from '@renderer/shared/ui/components/ActivityIndicator';
 import { CollapseToggleButton } from '@renderer/shared/ui/components/CollapseToggleButton';
 import { applyDragGhost } from '@renderer/shared/utils/dragGhost';
 import { useBoardsEditor } from '../../../hooks/useBoardsEditor';
+import { useTileCloseConfirmation } from '../../../hooks/useTileCloseConfirmation';
 import { LANE_DRAG_MIME } from '../../../model/boardDragTypes';
 import type { Lane } from '../../../model/lanes';
 import { BoardTileMoveMenu } from '../grid/BoardTileMoveMenu';
@@ -30,7 +30,8 @@ interface BoardLaneHeaderProps {
 
 export function BoardLaneHeader({ boardId, lane, name, parentHint, accentColor, isDropTarget = false, onToggleCollapsed, onStartSession, onDragOver, onDrop, onDragLeave }: BoardLaneHeaderProps) {
   const editor = useBoardsEditor();
-  const unpinnedDiagramsWarningFor = useUnpinnedDiagramsWarning();
+  const confirmTileClose = useTileCloseConfirmation();
+  const label = projectLabel({ name, parentHint });
   const isDimmed = useBoardSelectionStore((state) => state.focusedTileId !== undefined && !lane.tiles.some((tile) => tile.id === state.focusedTileId));
   const [moveMenu, setMoveMenu] = useState<ContextMenuOpening>();
   const activities = useSessionActivityStore(useShallow((state) => lane.tiles.map((tile) => state.byTileId[tile.id]?.state)));
@@ -41,22 +42,19 @@ export function BoardLaneHeader({ boardId, lane, name, parentHint, accentColor, 
   const handleDragStart = (event: DragEvent<HTMLElement>): void => {
     event.dataTransfer.setData(LANE_DRAG_MIME, lane.key);
     event.dataTransfer.effectAllowed = 'move';
-    applyDragGhost(event, name, accentColor);
+    applyDragGhost(event, label, accentColor);
   };
 
   const confirmClose = async (): Promise<void> => {
-    const warning = await unpinnedDiagramsWarningFor(lane.tiles);
     const hasSeveralTiles = lane.tiles.length > 1;
-    const question = hasSeveralTiles
-      ? `Close the ${name} lane and its ${lane.tiles.length} tiles? Their sessions stop; the conversations stay in the sidebar.`
-      : `Close the ${name} lane?`;
-    const isConfirmed =
-      (!hasSeveralTiles && !warning) ||
-      (await confirmDestructiveAction({
-        title: 'Close lane',
-        message: warning ? `${question} ${warning}` : question,
-        actionLabel: 'Close lane',
-      }));
+    const isConfirmed = await confirmTileClose(lane.tiles, {
+      title: 'Close lane',
+      question: hasSeveralTiles
+        ? `Close the ${label} lane and its ${lane.tiles.length} tiles? Their sessions stop, and stay in the sidebar to resume.`
+        : `Close the ${label} lane?`,
+      actionLabel: 'Close lane',
+      asksWithoutWarning: hasSeveralTiles,
+    });
     if (isConfirmed) editor.removeTiles(boardId, lane.tiles.map((tile) => tile.id));
   };
 
@@ -74,7 +72,7 @@ export function BoardLaneHeader({ boardId, lane, name, parentHint, accentColor, 
       onContextMenu={(event) => setMoveMenu(contextMenuOpeningOf(event))}
     >
       {moveMenu && <BoardTileMoveMenu boardId={boardId} tiles={lane.tiles} {...moveMenu} onClose={() => setMoveMenu(undefined)} />}
-      {onToggleCollapsed && <CollapseToggleButton isCollapsed={isCollapsed} target={name} collapsesToward="left" onToggle={onToggleCollapsed} />}
+      {onToggleCollapsed && <CollapseToggleButton isCollapsed={isCollapsed} target={label} collapsesToward="left" onToggle={onToggleCollapsed} />}
       <span className={`truncate text-[12px] ${isCollapsed ? '[writing-mode:vertical-rl]' : 'tile-project-plate'}`} {...TRUNCATED_TOOLTIP_PROPS}>
         {name}
         {parentHint && <span className="text-muted"> {parentHint}</span>}
@@ -88,7 +86,7 @@ export function BoardLaneHeader({ boardId, lane, name, parentHint, accentColor, 
             <span className="ml-1 text-edge-strong">{lane.tiles.length}</span>
           </span>
           <span className="flex items-center gap-1">
-            <button type="button" className="readout hud-button hud-button-compact text-muted" onClick={onStartSession} data-tooltip="New session in this project" aria-label={`New session in ${name}`}>
+            <button type="button" className="readout hud-button hud-button-compact text-muted" onClick={onStartSession} data-tooltip="New session in this project" aria-label={`New session in ${label}`}>
               + session
             </button>
             <button
@@ -96,7 +94,7 @@ export function BoardLaneHeader({ boardId, lane, name, parentHint, accentColor, 
               className="readout hud-button hud-button-compact text-muted"
               onClick={() => editor.addTile(boardId, { kind: 'notes', text: '', cwd: lane.key })}
               data-tooltip="Add notes to this project"
-              aria-label={`Add notes to ${name}`}
+              aria-label={`Add notes to ${label}`}
             >
               + notes
             </button>

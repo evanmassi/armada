@@ -3,7 +3,7 @@ import { workspaceSchema, type PinnedDiagram } from '@shared/workspace/workspace
 import { pinDiagram, unpinDiagram } from './diagramPinEdits';
 
 const TILE_ID = '00000000-0000-4000-8000-000000000001';
-const FLOW: PinnedDiagram = { tileId: TILE_ID, fileName: 'flow.html', cwd: 'C:\\dev\\armada', pinnedAt: 1 };
+const FLOW: PinnedDiagram = { tileId: TILE_ID, fileName: 'flow.html', cwd: 'C:\\dev\\armada', sessionId: '00000000-0000-4000-8000-000000000002', pinnedAt: 1 };
 const MAP: PinnedDiagram = { ...FLOW, fileName: 'map.mmd', pinnedAt: 2 };
 const emptyWorkspace = workspaceSchema.parse({ boards: [], projectColors: {} });
 

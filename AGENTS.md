@@ -202,10 +202,11 @@ purpose: a second `@shared` for renderer-local code would collide with the cross
   carry no alias, add their parent folder after it, dimmed in the sidebar and lane headers and after a dot in plain
   text such as a new board's name (`model/projectParentHints.ts`, `useProjectNameParts`). Clone a GitHub repo, in the sidebar header's ⋮
   menu, opens `CloneRepositoryDialog`: a pasted link is read by `model/gitHubRepositoryLink.ts` and a plate under the
-  field says which repository it clones or that it is not one. Clone opens main's folder picker at the folder holding
-  the most projects (`useRepositoryCloning`), `GitRepositoryCloner` runs `git clone` over https
-  with terminal prompts off (or finds the repository already cloned there, said in a warning), a lasting Cloning notice
-  gives way to a Done one, and a Claude tile opens in the new folder on the current board.
+  field says which repository it clones or that it is not one. Clone checks that git is installed, then opens main's
+  folder picker at the folder holding the most projects (`useRepositoryCloning`). A picked folder that already holds
+  the repository opens it with a warning; otherwise `GitRepositoryCloner` runs `git clone` over https with terminal
+  prompts off and a 10-minute limit, a lasting Cloning notice gives way to a Done one, and a Claude tile opens in the
+  new folder on the board current when the clone finishes.
 - `boards` owns Tile placement, size, and order. Tiles come in three kinds (`claude`, `shell`, `notes`), a
   discriminated union in the schema; files written before kinds existed default to `claude`. A Claude tile references
   a session by id and nothing else; it asks `conversations` for its title and accent. New tiles insert after the
@@ -244,12 +245,14 @@ or it is saved. Pan and zoom apply to Mermaid and SVG; an
   file stays where Claude writes it, so a pin follows Claude's edits. Opening a conversation whose pins sit in a closed
   tile's folder gives the new tile that tile's id (`boardEdits` `tileIdFor`), so the pins return to its dock and Claude
   keeps writing there. Closing a tile, a lane, or a board whose Claude tiles hold unpinned diagrams asks first and says
-  how many will be deleted (`useUnpinnedDiagramsWarning`); with none, a tile closes as before. `DiagramGalleryDialog`, opened from a project's ⋮
-  menu in the sidebar, shows that project's pins grouped under the conversation each came from
-  (`model/pinnedDiagramGroups.ts`), the newest pin's group first and unknown sources last as Other; a group's title has
-  a button that opens that conversation, closing the gallery. Each card shows a preview (an `.html` page running scaled
-  down under a play badge) with a lit pin in the corner, and opens in full view with the pin, save, and the same
-  conversation button; unpinning from the gallery asks first, since the tile may be gone.
+  how many will be deleted (`useUnpinnedDiagramsWarning`, composed into every close prompt by boards'
+  `useTileCloseConfirmation`); with none, a tile closes as before. The pin and save buttons sit in the dock's bar and in
+  its full view. `DiagramGalleryDialog`, opened from a project's ⋮ menu in the sidebar, shows that project's pins whose
+  file still exists (`useExistingPinnedDiagrams`, which also gives the menu its count) grouped under the conversation
+  each came from (`model/pinnedDiagramGroups.ts`), the newest pin's group first and conversations no longer listed last
+  as Other; a group's title has a button that opens that conversation, closing the gallery. Each card shows a preview
+  (an `.html` page running scaled down under a play badge) with a lit pin in the corner, and opens in full view with
+  the pin, save, and the same conversation button; unpinning from the gallery asks first, since the tile may be gone.
 - `terminal` renders one pty session, Claude or plain shell. It does not know which board it sits on. The xterm
   instance and its pty live in `model/liveTerminals.ts`, keyed by tile id and independent of the React tree: a tile
   component attaches the existing terminal element on mount and detaches on unmount, so a layout change that

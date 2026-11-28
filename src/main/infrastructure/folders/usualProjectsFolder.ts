@@ -7,8 +7,11 @@ export function findUsualProjectsFolder(projectFolders: string[]): string | unde
     projectCounts.set(parent, (projectCounts.get(parent) ?? 0) + 1);
   }
   let usual: string | undefined;
+  let usualCount = 0;
   for (const [parent, count] of projectCounts) {
-    if (usual === undefined || count > projectCounts.get(usual)!) usual = parent;
+    if (count <= usualCount) continue;
+    usual = parent;
+    usualCount = count;
   }
   return usual;
 }

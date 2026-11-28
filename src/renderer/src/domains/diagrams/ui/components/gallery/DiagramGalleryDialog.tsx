@@ -1,6 +1,4 @@
 import { useState, type CSSProperties } from 'react';
-import { useQueries } from '@tanstack/react-query';
-import type { DiagramSummary } from '@shared/diagrams/diagramSchemas';
 import type { PinnedDiagram } from '@shared/workspace/workspaceSchemas';
 import { confirmDestructiveAction } from '@renderer/app/stores/confirmationStore';
 import { TRUNCATED_TOOLTIP_PROPS } from '@renderer/app/tooltips';
@@ -9,32 +7,17 @@ import { StrokeIconButton } from '@renderer/shared/ui/components/StrokeIconButto
 import { DIALOG_EXIT_MS, useDialogPresence } from '@renderer/shared/ui/hooks/useDialogPresence';
 import { useDiagramPins } from '../../../hooks/useDiagramPins';
 import { DIAGRAM_SAVE_LABELS, useDiagramSave } from '../../../hooks/useDiagramSave';
-import { tileDiagramsQueryOptions } from '../../../hooks/useTileDiagramsQuery';
-import { groupPinsByConversation } from '../../../model/pinnedDiagramGroups';
-import { openSourceConversationLabel, UNPIN_LABEL } from '../../../model/pinnedDiagramLabels';
+import { useExistingPinnedDiagrams } from '../../../hooks/useExistingPinnedDiagrams';
+import { groupPinsByConversation, type PinnedDiagramEntry } from '../../../model/pinnedDiagramGroups';
+import { openSourceConversationLabel, PIN_LABEL } from '../../../model/pinnedDiagramLabels';
 import { DiagramViewDialog } from '../dock/DiagramViewDialog';
 import { DiagramGalleryCard } from './DiagramGalleryCard';
 
 const TITLE_ID = 'diagram-gallery-dialog-title';
 
+type DiagramSource = Pick<PinnedDiagram, 'sessionId' | 'cwd'>;
+
 const pinKeyOf = ({ tileId, fileName }: PinnedDiagram): string => `${tileId}/${fileName}`;
-
-interface PinnedDiagramEntry {
-  pin: PinnedDiagram;
-  diagram: DiagramSummary;
-  conversationTitle?: string;
-}
-
-interface DiagramSource {
-  sessionId: string;
-  cwd: string;
-}
-
-interface DiagramGalleryGridProps {
-  cwd: string;
-  conversationTitles: ReadonlyMap<string, string>;
-  onOpenConversation(source: DiagramSource): void;
-}
 
 interface DiagramGalleryDialogProps {
   isOpen: boolean;
@@ -46,7 +29,7 @@ interface DiagramGalleryDialogProps {
 }
 
 export function DiagramGalleryDialog({ isOpen, cwd, projectName, conversationTitles, onOpenConversation, onClose }: DiagramGalleryDialogProps) {
-  const { dialogRef, isShown, isLeaving } = useDialogPresence(isOpen);
+  const { dialogRef, isShown, isLeaving, backdropDismissProps } = useDialogPresence(isOpen);
   return (
     <dialog
       ref={dialogRef}
@@ -59,7 +42,7 @@ export function DiagramGalleryDialog({ isOpen, cwd, projectName, conversationTit
         event.preventDefault();
         onClose();
       }}
-      onClick={(event) => event.target === event.currentTarget && onClose()}
+      {...backdropDismissProps(onClose)}
     >
       {isShown && cwd && (
         <>
@@ -78,28 +61,34 @@ export function DiagramGalleryDialog({ isOpen, cwd, projectName, conversationTit
   );
 }
 
+interface DiagramGalleryGridProps {
+  cwd: string;
+  conversationTitles: ReadonlyMap<string, string>;
+  onOpenConversation(source: DiagramSource): void;
+}
+
 function DiagramGalleryGrid({ cwd, conversationTitles, onOpenConversation }: DiagramGalleryGridProps) {
-  const { pins, unpin } = useDiagramPins();
+  const { unpin } = useDiagramPins();
+  const { existing, isPending } = useExistingPinnedDiagrams();
   const boards = useWorkspaceQuery().data?.boards ?? [];
-  const openTileIds = new Set(boards.flatMap((board) => board.tiles.map((tile) => tile.id)));
   const [openedKey, setOpenedKey] = useState<string>();
-  const projectPins = pins.filter((pin) => pin.cwd === cwd).sort((a, b) => b.pinnedAt - a.pinnedAt);
-  const tileIds = [...new Set(projectPins.map((pin) => pin.tileId))];
-  const tileDiagrams = useQueries({ queries: tileIds.map(tileDiagramsQueryOptions) });
-  const entries = projectPins.flatMap((pin): PinnedDiagramEntry[] => {
-    const diagram = tileDiagrams[tileIds.indexOf(pin.tileId)]?.data?.find((candidate) => candidate.fileName === pin.fileName);
-    return diagram ? [{ pin, diagram, conversationTitle: pin.sessionId && conversationTitles.get(pin.sessionId) }] : [];
-  });
+  const openTileIds = new Set(boards.flatMap((board) => board.tiles.map((tile) => tile.id)));
+  const entries = existing
+    .filter(({ pin }) => pin.cwd === cwd)
+    .sort((a, b) => b.pin.pinnedAt - a.pin.pinnedAt)
+    .map((entry): PinnedDiagramEntry => ({ ...entry, conversationTitle: conversationTitles.get(entry.pin.sessionId) }));
   const openedEntry = entries.find(({ pin }) => pinKeyOf(pin) === openedKey);
 
-  const openSourceOf = ({ sessionId, cwd: sourceCwd }: PinnedDiagram): (() => void) | undefined =>
-    sessionId ? () => onOpenConversation({ sessionId, cwd: sourceCwd }) : undefined;
+  const openSource = ({ sessionId, cwd: sourceCwd }: PinnedDiagram): void => {
+    setOpenedKey(undefined);
+    onOpenConversation({ sessionId, cwd: sourceCwd });
+  };
 
   const confirmUnpin = async ({ tileId, fileName }: PinnedDiagram): Promise<void> => {
     const isConfirmed = await confirmDestructiveAction({
       title: 'Unpin diagram',
       message: openTileIds.has(tileId)
-        ? `Unpin ${fileName}? It will be deleted once its tile is closed, or after 14 days without changes.`
+        ? `Unpin ${fileName}? It will be deleted at the first Armada start after its tile closes, or after 14 days without changes.`
         : `Unpin ${fileName}? Its tile is closed, so it will be deleted the next time Armada starts.`,
       actionLabel: 'Unpin',
     });
@@ -108,44 +97,42 @@ function DiagramGalleryGrid({ cwd, conversationTitles, onOpenConversation }: Dia
     unpin(tileId, fileName);
   };
 
+  if (isPending) return null;
   return (
     <div className="max-h-[70vh] overflow-y-auto px-5 pt-3 pb-5">
       {entries.length === 0 ? (
         <p className="text-[13px] text-muted">No pinned diagrams for this project yet. Pin one from the bar above a tile's diagram.</p>
       ) : (
-        groupPinsByConversation(entries).map((group) => {
-          const openSource = group.conversationTitle ? openSourceOf(group.entries[0]!.pin) : undefined;
-          return (
-            <section key={group.sessionId ?? 'unknown'} className="mb-5 last:mb-0">
-              <h3 className="mb-2 flex min-w-0 items-center gap-1.5">
-                <span className="readout truncate text-[12px] text-fg" {...TRUNCATED_TOOLTIP_PROPS}>
-                  {group.conversationTitle ?? 'Other'}
-                </span>
-                {group.conversationTitle && openSource && (
-                  <StrokeIconButton icon="claude" label={openSourceConversationLabel(group.conversationTitle)} onClick={openSource} />
-                )}
-              </h3>
-              <div className="diagram-gallery-grid">
-                {group.entries.map(({ pin, diagram }) => (
-                  <DiagramGalleryCard
-                    key={pinKeyOf(pin)}
-                    tileId={pin.tileId}
-                    diagram={diagram}
-                    onOpen={() => setOpenedKey(pinKeyOf(pin))}
-                    onUnpin={() => void confirmUnpin(pin)}
-                  />
-                ))}
-              </div>
-            </section>
-          );
-        })
+        groupPinsByConversation(entries).map(({ conversationTitle, entries: groupEntries }) => (
+          <section key={conversationTitle ? groupEntries[0]!.pin.sessionId : 'unknown'} className="mb-5 last:mb-0">
+            <h3 className="mb-2 flex min-w-0 items-center gap-1.5">
+              <span className="readout truncate text-[12px] text-fg" {...TRUNCATED_TOOLTIP_PROPS}>
+                {conversationTitle ?? 'Other'}
+              </span>
+              {conversationTitle && (
+                <StrokeIconButton icon="claude" label={openSourceConversationLabel(conversationTitle)} onClick={() => openSource(groupEntries[0]!.pin)} />
+              )}
+            </h3>
+            <div className="diagram-gallery-grid">
+              {groupEntries.map(({ pin, diagram }) => (
+                <DiagramGalleryCard
+                  key={pinKeyOf(pin)}
+                  tileId={pin.tileId}
+                  diagram={diagram}
+                  onOpen={() => setOpenedKey(pinKeyOf(pin))}
+                  onUnpin={() => void confirmUnpin(pin)}
+                />
+              ))}
+            </div>
+          </section>
+        ))
       )}
       {openedEntry && (
         <PinnedDiagramFullView
           entry={openedEntry}
           onClose={() => setOpenedKey(undefined)}
           onUnpin={() => void confirmUnpin(openedEntry.pin)}
-          onOpenConversation={openSourceOf(openedEntry.pin)}
+          onOpenConversation={() => openSource(openedEntry.pin)}
         />
       )}
     </div>
@@ -156,7 +143,7 @@ interface PinnedDiagramFullViewProps {
   entry: PinnedDiagramEntry;
   onClose(): void;
   onUnpin(): void;
-  onOpenConversation: (() => void) | undefined;
+  onOpenConversation(): void;
 }
 
 function PinnedDiagramFullView({ entry: { pin, diagram, conversationTitle }, onClose, onUnpin, onOpenConversation }: PinnedDiagramFullViewProps) {
@@ -170,10 +157,8 @@ function PinnedDiagramFullView({ entry: { pin, diagram, conversationTitle }, onC
       onExitFullView={onClose}
       fullViewActions={
         <>
-          {conversationTitle && onOpenConversation && (
-            <StrokeIconButton icon="claude" label={openSourceConversationLabel(conversationTitle)} onClick={onOpenConversation} />
-          )}
-          <StrokeIconButton icon="pin" label={UNPIN_LABEL} pressed onClick={onUnpin} />
+          {conversationTitle && <StrokeIconButton icon="claude" label={openSourceConversationLabel(conversationTitle)} onClick={onOpenConversation} />}
+          <StrokeIconButton icon="pin" label={PIN_LABEL} pressed onClick={onUnpin} />
           <StrokeIconButton icon="save" label={DIAGRAM_SAVE_LABELS[diagram.format]} onClick={() => save(diagram)} disabled={isSaving} />
         </>
       }

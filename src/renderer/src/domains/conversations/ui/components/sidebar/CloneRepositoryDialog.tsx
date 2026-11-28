@@ -14,7 +14,7 @@ interface CloneRepositoryDialogProps {
 }
 
 export function CloneRepositoryDialog({ isOpen, onClose, onCloned }: CloneRepositoryDialogProps) {
-  const { dialogRef, isShown, isLeaving } = useDialogPresence(isOpen);
+  const { dialogRef, isShown, isLeaving, backdropDismissProps } = useDialogPresence(isOpen);
   const [link, setLink] = useState('');
   const [wasOpen, setWasOpen] = useState(isOpen);
   const cloneRepository = useRepositoryCloning(onCloned);
@@ -45,7 +45,7 @@ export function CloneRepositoryDialog({ isOpen, onClose, onCloned }: CloneReposi
         event.preventDefault();
         onClose();
       }}
-      onClick={(event) => event.target === event.currentTarget && onClose()}
+      {...backdropDismissProps(onClose)}
     >
       {isShown && (
         <form className="py-4 pr-[18px] pl-5" onSubmit={submit}>
@@ -63,17 +63,19 @@ export function CloneRepositoryDialog({ isOpen, onClose, onCloned }: CloneReposi
             spellCheck={false}
             autoFocus
           />
-          {hasLink && (
-            <p role="status" className="tone-plate mt-3 flex items-center gap-2 py-1.5 pr-2 pl-3 text-[13px]" data-tone={repository ? 'success' : 'warning'}>
-              <ToneIcon tone={repository ? 'success' : 'warning'} />
-              <span className="tone-text">{repository ? `Clones ${repository.owner}/${repository.name}` : 'Not a GitHub repo'}</span>
-            </p>
-          )}
+          <div role="status">
+            {hasLink && (
+              <p className="tone-plate mt-3 flex items-center gap-2 py-1.5 pr-2 pl-3 text-[13px]" data-tone={repository ? 'success' : 'warning'}>
+                <ToneIcon tone={repository ? 'success' : 'warning'} />
+                <span className="tone-text">{repository ? `Clones ${repository.owner}/${repository.name}` : 'Not a GitHub repo'}</span>
+              </p>
+            )}
+          </div>
           <div className="mt-4 flex justify-end gap-2">
             <button type="button" className="readout hud-button text-muted" onClick={onClose}>
               Cancel
             </button>
-            <button type="submit" className="readout hud-button tone-text" data-tone="info" disabled={!repository}>
+            <button type="submit" className="readout hud-button tone-text" data-tone="info" disabled={!repository || isLeaving}>
               Clone
             </button>
           </div>

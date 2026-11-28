@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Tile, Workspace } from '@shared/workspace/workspaceSchemas';
 import {
+  addBoard,
   addTile,
   applyLayouts,
-  createBoard,
   findFreePosition,
   GRID_COLUMNS,
   hasLayoutChanged,
@@ -85,9 +85,9 @@ describe('addTile', () => {
   });
 });
 
-describe('createBoard', () => {
+describe('addBoard', () => {
   it('seeds a project board with tiles in order', () => {
-    const board = createBoard({
+    const workspace = addBoard(workspaceWith(), 'project-board', {
       name: 'armada',
       projectCwd: 'C:\\dev',
       tiles: [
@@ -95,8 +95,23 @@ describe('createBoard', () => {
         { kind: 'claude', sessionId: 'y', cwd: 'C:\\dev' },
       ],
     });
+    const board = workspace.boards.find((candidate) => candidate.id === 'project-board')!;
     expect(board.projectCwd).toBe('C:\\dev');
     expect(board.tiles.map((item) => (item.kind === 'claude' ? item.sessionId : ''))).toEqual(['x', 'y']);
+  });
+
+  it('hands a closed tile to only one of the conversations that pinned in it', () => {
+    const pinned = (sessionId: string, pinnedAt: number) => ({ tileId: 'shared', fileName: `${sessionId}.html`, cwd: 'C:\\dev', sessionId, pinnedAt });
+    const workspace = addBoard({ ...workspaceWith(), pinnedDiagrams: [pinned('before-clear', 1), pinned('after-clear', 2)] }, 'project-board', {
+      name: 'armada',
+      tiles: [
+        { kind: 'claude', sessionId: 'before-clear', cwd: 'C:\\dev' },
+        { kind: 'claude', sessionId: 'after-clear', cwd: 'C:\\dev' },
+      ],
+    });
+    const tileIds = workspace.boards.find((board) => board.id === 'project-board')!.tiles.map((item) => item.id);
+    expect(tileIds.filter((id) => id === 'shared')).toHaveLength(1);
+    expect(new Set(tileIds).size).toBe(2);
   });
 });
 

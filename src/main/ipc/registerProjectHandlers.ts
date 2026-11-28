@@ -15,21 +15,22 @@ const pickFolder = async (mainWindow: BrowserWindow, title: string, defaultPath?
 };
 
 export function registerProjectHandlers(
-  { folderOpener, conversationCatalogService, repositoryCloner }: ServiceContainer,
+  { folderOpener, conversationCatalogService, gitRepositoryCloner }: ServiceContainer,
   mainWindow: BrowserWindow,
 ): void {
   ipcMain.handle(IPC_CHANNELS.projectsPickFolder, () => pickFolder(mainWindow, 'Start a session in a folder'));
   ipcMain.handle(IPC_CHANNELS.projectsPickCloneDestination, async (_event, payload: unknown): Promise<CloneDestination | undefined> => {
     const repository = gitHubRepositorySchema.parse(payload);
-    const projects = await conversationCatalogService.listProjects();
+    gitRepositoryCloner.requireGit();
+    const projects = await conversationCatalogService.listProjects().catch(() => []);
     const usualFolder = findUsualProjectsFolder(projects.map((project) => project.cwd));
     const parentFolder = await pickFolder(mainWindow, `Clone ${repository.owner}/${repository.name} into…`, usualFolder);
     if (!parentFolder) return undefined;
-    return { parentFolder, isAlreadyCloned: await repositoryCloner.isClonedIn(repository, parentFolder) };
+    return { parentFolder, existingClone: await gitRepositoryCloner.findExistingClone(repository, parentFolder) };
   });
   ipcMain.handle(IPC_CHANNELS.projectsCloneRepository, (_event, payload: unknown) => {
     const { repository, parentFolder } = cloneRepositoryRequestSchema.parse(payload);
-    return repositoryCloner.clone(repository, parentFolder);
+    return gitRepositoryCloner.clone(repository, parentFolder);
   });
   ipcMain.handle(IPC_CHANNELS.projectsReveal, (_event, payload: unknown) =>
     folderOpener.revealInFileManager(folderRequestSchema.parse(payload).cwd),

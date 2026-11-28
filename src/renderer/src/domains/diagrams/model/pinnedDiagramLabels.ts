@@ -1,3 +1,3 @@
-export const UNPIN_LABEL = 'Unpin. Armada can then delete it in a later cleanup.';
+export const PIN_LABEL = 'Pin to keep past the 14-day cleanup';
 
-export const openSourceConversationLabel = (conversationTitle: string): string => `Open the conversation it came from: ${conversationTitle}`;
+export const openSourceConversationLabel = (conversationTitle: string): string => `Open the session it came from: ${conversationTitle}`;

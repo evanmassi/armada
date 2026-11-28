@@ -1,5 +1,12 @@
 import { folderName } from '@shared/projects/folderName';
 
+export interface ProjectName {
+  name: string;
+  parentHint?: string;
+}
+
+export const projectLabel = ({ name, parentHint }: ProjectName): string => (parentHint ? `${name} · ${parentHint}` : name);
+
 const parentFolderName = (cwd: string): string | undefined => cwd.split(/[\\/]/).filter(Boolean).at(-2);
 
 export function findParentHints(cwds: string[], aliases: Record<string, string>): Map<string, string> {

@@ -7,6 +7,7 @@ import { StrokeIconButton, StrokeIconDrawing } from '@renderer/shared/ui/compone
 import { useDiagramPins } from '../../../hooks/useDiagramPins';
 import { DIAGRAM_SAVE_LABELS, useDiagramSave } from '../../../hooks/useDiagramSave';
 import { useTileDiagramsQuery } from '../../../hooks/useTileDiagramsQuery';
+import { PIN_LABEL } from '../../../model/pinnedDiagramLabels';
 import { DiagramPagerControls } from './DiagramPagerControls';
 import { DiagramViewDialog } from './DiagramViewDialog';
 
@@ -51,6 +52,17 @@ function DiagramDockPanelContent({ tileId, cwd, sessionId, dock, onDockChange, d
   const diagram = diagrams[index]!;
   const heightFraction = draftHeightFraction ?? dock.heightFraction;
   const isDiagramPinned = isPinned(tileId, diagram.fileName);
+  const diagramActions = (
+    <>
+      <StrokeIconButton
+        icon="pin"
+        label={PIN_LABEL}
+        pressed={isDiagramPinned}
+        onClick={() => (isDiagramPinned ? unpin(tileId, diagram.fileName) : pin({ tileId, fileName: diagram.fileName, cwd, sessionId }))}
+      />
+      <StrokeIconButton icon="save" label={DIAGRAM_SAVE_LABELS[diagram.format]} onClick={() => save(diagram)} disabled={isSaving} />
+    </>
+  );
 
   const step = (offset: -1 | 1): void =>
     onDockChange({ selectedFileName: diagrams[(index + offset + diagrams.length) % diagrams.length]!.fileName });
@@ -104,18 +116,18 @@ function DiagramDockPanelContent({ tileId, cwd, sessionId, dock, onDockChange, d
           <StrokeIconDrawing icon="diagram" className="tile-accent-icon" />
         </span>
         <span className="tile-title min-w-0 flex-1 truncate" {...TRUNCATED_TOOLTIP_PROPS}>{diagram.fileName}</span>
-        <StrokeIconButton
-          icon="pin"
-          label={isDiagramPinned ? 'Pinned: kept past the 14-day cleanup. Click to unpin.' : 'Pin to keep past the 14-day cleanup'}
-          pressed={isDiagramPinned}
-          onClick={() => (isDiagramPinned ? unpin(tileId, diagram.fileName) : pin({ tileId, fileName: diagram.fileName, cwd, sessionId }))}
-        />
-        <StrokeIconButton icon="save" label={DIAGRAM_SAVE_LABELS[diagram.format]} onClick={() => save(diagram)} disabled={isSaving} />
+        {diagramActions}
         <StrokeIconButton icon="fullView" label="Full view" onClick={() => setIsFullView(true)} />
       </div>
       {(dock.isOpen || isFullView) && (
         <div className={`min-h-0 flex-1 ${draftHeightFraction === undefined ? '' : 'pointer-events-none'}`}>
-          <DiagramViewDialog tileId={tileId} diagram={diagram} isFullView={isFullView} onExitFullView={() => setIsFullView(false)}>
+          <DiagramViewDialog
+            tileId={tileId}
+            diagram={diagram}
+            isFullView={isFullView}
+            onExitFullView={() => setIsFullView(false)}
+            fullViewActions={diagramActions}
+          >
             {diagrams.length > 1 && <DiagramPagerControls position={index + 1} count={diagrams.length} onStep={step} />}
           </DiagramViewDialog>
         </div>

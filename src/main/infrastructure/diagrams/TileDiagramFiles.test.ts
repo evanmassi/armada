@@ -9,6 +9,7 @@ import { TileDiagramFiles } from './TileDiagramFiles';
 
 const OPEN_TILE_ID = '00000000-0000-4000-8000-000000000001';
 const CLOSED_TILE_ID = '00000000-0000-4000-8000-000000000002';
+const SESSION_ID = '00000000-0000-4000-8000-000000000020';
 const FIFTEEN_DAYS_AGO_S = Date.now() / 1000 - 15 * 24 * 60 * 60;
 
 const workspaceWithTile = (tileId: string): Workspace =>
@@ -67,8 +68,8 @@ describe('TileDiagramFiles', () => {
       repositoryReturning(async () => ({
         ...workspaceWithTile(OPEN_TILE_ID),
         pinnedDiagrams: [
-          { tileId: OPEN_TILE_ID, fileName: 'kept-old.svg', cwd: 'C:\\dev', pinnedAt },
-          { tileId: CLOSED_TILE_ID, fileName: 'kept.html', cwd: 'C:\\dev', pinnedAt },
+          { tileId: OPEN_TILE_ID, fileName: 'kept-old.svg', cwd: 'C:\\dev', sessionId: SESSION_ID, pinnedAt },
+          { tileId: CLOSED_TILE_ID, fileName: 'kept.html', cwd: 'C:\\dev', sessionId: SESSION_ID, pinnedAt },
         ],
       })),
     );
@@ -80,6 +81,13 @@ describe('TileDiagramFiles', () => {
     expect((await readdir(diagramsDir)).sort()).toEqual([OPEN_TILE_ID, CLOSED_TILE_ID].sort());
     expect(await readdir(join(diagramsDir, OPEN_TILE_ID))).toEqual(['kept-old.svg']);
     expect(await readdir(join(diagramsDir, CLOSED_TILE_ID))).toEqual(['kept.html']);
+  });
+
+  it('deletes a stray file even when it is named after an open tile', async () => {
+    await mkdir(diagramsDir, { recursive: true });
+    await writeFile(join(diagramsDir, OPEN_TILE_ID), 'not a folder', 'utf8');
+    await diagramFiles.start();
+    expect(await readdir(diagramsDir)).toEqual([]);
   });
 
   it('deletes nothing when the workspace cannot be read', async () => {

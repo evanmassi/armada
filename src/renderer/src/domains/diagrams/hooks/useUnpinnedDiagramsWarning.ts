@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
-import type { Tile } from '@shared/workspace/workspaceSchemas';
-import { useDiagramPins } from './useDiagramPins';
+import type { Tile, Workspace } from '@shared/workspace/workspaceSchemas';
+import { queryKeys } from '@renderer/app/queryKeys';
 import { tileDiagramsQueryOptions } from './useTileDiagramsQuery';
 
 const warningFor = (count: number): string =>
@@ -8,8 +8,9 @@ const warningFor = (count: number): string =>
 
 export function useUnpinnedDiagramsWarning(): (tiles: Tile[]) => Promise<string | undefined> {
   const queryClient = useQueryClient();
-  const { isPinned } = useDiagramPins();
   return async (tiles) => {
+    const pins = queryClient.getQueryData<Workspace>(queryKeys.workspace)?.pinnedDiagrams ?? [];
+    const isPinned = (tileId: string, fileName: string): boolean => pins.some((pin) => pin.tileId === tileId && pin.fileName === fileName);
     const counts = await Promise.all(
       tiles
         .filter((tile) => tile.kind === 'claude')

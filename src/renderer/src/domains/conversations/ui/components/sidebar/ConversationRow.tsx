@@ -49,7 +49,7 @@ export function ConversationRow({ conversation, activity, isPinned, isArchived, 
           className={ACTION_CLASS}
           data-glyph={isArchived ? '↩' : '⌫'}
           onClick={() => onSetArchived(conversation.sessionId, !isArchived)}
-          aria-label={isArchived ? 'Restore conversation' : 'Archive conversation'}
+          aria-label={isArchived ? 'Restore session' : 'Archive session'}
           data-tooltip={isArchived ? 'Restore' : 'Archive'}
         >
           {isArchived ? '↩' : '⌫'}

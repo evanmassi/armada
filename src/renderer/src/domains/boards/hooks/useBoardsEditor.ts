@@ -1,10 +1,9 @@
 import type { DiagramDock, LayoutMode, TileLayout } from '@shared/workspace/workspaceSchemas';
-import { useWorkspaceEditor, useWorkspaceQuery } from '@renderer/domains/workspace';
+import { useWorkspaceEditor } from '@renderer/domains/workspace';
 import {
   addBoard,
   addTile,
   applyLayouts,
-  createBoard,
   moveTile,
   moveTiles,
   nudgeTile,
@@ -32,22 +31,21 @@ import {
 
 export function useBoardsEditor() {
   const { edit } = useWorkspaceEditor();
-  const currentWorkspace = useWorkspaceQuery().data;
 
   return {
     createBoard: (seed: BoardSeed): string => {
-      const board = createBoard(seed, currentWorkspace);
-      edit((workspace) => addBoard(workspace, board));
-      return board.id;
+      const boardId = crypto.randomUUID();
+      edit((workspace) => addBoard(workspace, boardId, seed));
+      return boardId;
     },
     renameBoard: (boardId: string, name: string) => edit((workspace) => renameBoard(workspace, boardId, name)),
     removeBoard: (boardId: string) => edit((workspace) => removeBoard(workspace, boardId)),
     moveTilesToBoard: (fromBoardId: string, tileIds: string[], toBoardId: string) =>
       edit((workspace) => moveTiles(workspace, fromBoardId, tileIds, toBoardId)),
     moveTilesToNewBoard: (fromBoardId: string, tileIds: string[], seed: BoardSeed): string => {
-      const board = createBoard(seed);
-      edit((workspace) => moveTiles(addBoard(workspace, board), fromBoardId, tileIds, board.id));
-      return board.id;
+      const boardId = crypto.randomUUID();
+      edit((workspace) => moveTiles(addBoard(workspace, boardId, seed), fromBoardId, tileIds, boardId));
+      return boardId;
     },
     setLayoutMode: (boardId: string, layoutMode: LayoutMode) => edit((workspace) => setLayoutMode(workspace, boardId, layoutMode)),
     addTile: (boardId: string, seed: TileSeed, afterTileId?: string) =>

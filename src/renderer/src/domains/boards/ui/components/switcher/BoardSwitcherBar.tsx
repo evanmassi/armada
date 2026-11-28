@@ -2,13 +2,12 @@ import { useState, type CSSProperties, type DragEvent, type ReactNode } from 're
 import { useShallow } from 'zustand/react/shallow';
 import type { Board, Tile } from '@shared/workspace/workspaceSchemas';
 import { CLICK_ORIGIN_PROPS, ROW_ORIGIN_CLICK_PROPS } from '@renderer/app/clickFeedback';
-import { confirmDestructiveAction } from '@renderer/app/stores/confirmationStore';
 import { useSessionActivityStore } from '@renderer/app/stores/sessionActivityStore';
 import { useProjectColors } from '@renderer/domains/conversations';
-import { useUnpinnedDiagramsWarning } from '@renderer/domains/diagrams';
 import { ActivityIndicator } from '@renderer/shared/ui/components/ActivityIndicator';
 import { InlineRenameInput } from '@renderer/shared/ui/components/InlineRenameInput';
 import { useTileBoardMoves } from '../../../hooks/useTileBoardMoves';
+import { useTileCloseConfirmation } from '../../../hooks/useTileCloseConfirmation';
 import { LANE_DRAG_MIME, TILE_DRAG_MIME } from '../../../model/boardDragTypes';
 
 const NEW_BOARD_DROP_TARGET = 'new-board';
@@ -38,20 +37,17 @@ export function BoardSwitcherBar({ boards, activeBoardId, onSelect, onCreate, on
   const [dropTarget, setDropTarget] = useState<string>();
   const { colorOf } = useProjectColors();
   const { moveToBoard, moveToNewBoard } = useTileBoardMoves();
-  const unpinnedDiagramsWarningFor = useUnpinnedDiagramsWarning();
+  const confirmTileClose = useTileCloseConfirmation();
   const approvalTileIds = useSessionActivityStore(useShallow((state) => Object.keys(state.byTileId).filter((tileId) => state.byTileId[tileId]?.state === 'approval')));
   const activeBoard = boards.find((board) => board.id === activeBoardId);
 
   const confirmRemove = async (board: Board): Promise<void> => {
-    const warning = await unpinnedDiagramsWarningFor(board.tiles);
-    const question = `Remove "${board.name}" and its ${board.tiles.length} tiles? Their sessions stop; the conversations stay in the sidebar.`;
-    const isConfirmed =
-      board.tiles.length === 0 ||
-      (await confirmDestructiveAction({
-        title: 'Remove board',
-        message: warning ? `${question} ${warning}` : question,
-        actionLabel: 'Remove',
-      }));
+    const isConfirmed = await confirmTileClose(board.tiles, {
+      title: 'Remove board',
+      question: `Remove "${board.name}" and its ${board.tiles.length} tiles? Their sessions stop, and stay in the sidebar to resume.`,
+      actionLabel: 'Remove',
+      asksWithoutWarning: board.tiles.length > 0,
+    });
     if (isConfirmed) onRemove(board.id);
   };
 

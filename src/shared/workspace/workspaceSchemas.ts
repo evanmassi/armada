@@ -136,7 +136,7 @@ const pinnedDiagramSchema = z.object({
   tileId: z.string().uuid(),
   fileName: diagramFileNameSchema,
   cwd: z.string().min(1),
-  sessionId: z.string().uuid().optional(),
+  sessionId: z.string().uuid(),
   pinnedAt: z.number(),
 });
 

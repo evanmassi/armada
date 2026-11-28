@@ -1,10 +1,11 @@
-import { type ReactNode, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 import type { Conversation, Project } from '@shared/conversations/conversationTypes';
 import { clampSidebarWidth, DEFAULT_SIDEBAR_WIDTH_PX } from '@shared/workspace/workspaceSchemas';
 import { useBoardSelectionStore } from '@renderer/app/stores/boardSelectionStore';
 import { notifyError } from '@renderer/app/stores/notificationStore';
 import { selectActivityBySession, useSessionActivityStore } from '@renderer/app/stores/sessionActivityStore';
 import armadaIcon from '@renderer/assets/armada-icon.png';
+import { usePinnedDiagramCounts } from '@renderer/domains/diagrams';
 import { useWorkspaceQuery } from '@renderer/domains/workspace';
 import { armadaClient } from '@renderer/infrastructure/ipc/armadaClient';
 import { ActionMenu } from '@renderer/shared/ui/components/ActionMenu';
@@ -13,10 +14,11 @@ import { DragSplitter } from '@renderer/shared/ui/components/DragSplitter';
 import type { DropPlacement } from '@renderer/shared/utils/dragGhost';
 import { getErrorMessage } from '@renderer/shared/utils/getErrorMessage';
 import { usePinnedSessions } from '../../../hooks/usePinnedSessions';
-import { useProjectNameParts, useProjectNames } from '../../../hooks/useProjectNames';
+import { useProjectNameParts } from '../../../hooks/useProjectNames';
 import { useProjectsQuery } from '../../../hooks/useProjectsQuery';
 import { useSidebarEditor } from '../../../hooks/useSidebarEditor';
 import { filterProjects, findPinnedConversations, isRecentlyActive } from '../../../model/conversationSearch';
+import { projectLabel } from '../../../model/projectParentHints';
 import { arrangeSidebar, byMostRecentProject, type SidebarSection } from '../../../model/sidebarLayout';
 import { CloneRepositoryDialog } from './CloneRepositoryDialog';
 import { ConversationProjectSection } from './ConversationProjectSection';
@@ -39,8 +41,9 @@ export function ConversationSidebarPanel({ headerControls, footer, onOpenConvers
   const workspace = useWorkspaceQuery().data;
   const sidebar = workspace?.sidebar;
   const { pinnedSessionIds, isPinned, togglePin } = usePinnedSessions();
-  const nameOf = useProjectNames();
   const namePartsOf = useProjectNameParts();
+  const pinnedDiagramCounts = usePinnedDiagramCounts();
+  const nameOf = useCallback((cwd: string): string => projectLabel(namePartsOf(cwd)), [namePartsOf]);
   const editor = useSidebarEditor();
   const byTileId = useSessionActivityStore((state) => state.byTileId);
   const activeBoardId = useBoardSelectionStore((state) => state.activeBoardId);
@@ -182,7 +185,7 @@ export function ConversationSidebarPanel({ headerControls, footer, onOpenConvers
               onToggleExpanded={editor.setProjectExpanded}
               onDropProject={(draggedCwd, placement) => placeProject(draggedCwd, section, project.cwd, placement)}
               onNudge={(step) => nudgeProject(section, project.cwd, step)}
-              pinnedDiagramCount={workspace?.pinnedDiagrams.filter((pin) => pin.cwd === project.cwd).length ?? 0}
+              pinnedDiagramCount={pinnedDiagramCounts.get(project.cwd) ?? 0}
               onOpenDiagramGallery={onOpenDiagramGallery}
             />
           ))}
@@ -209,13 +212,13 @@ export function ConversationSidebarPanel({ headerControls, footer, onOpenConvers
         <input
           type="search"
           className="mx-2 my-2 border-b border-edge-strong bg-transparent px-1 py-1 text-fg placeholder:text-muted focus:border-accent focus:outline-none"
-          placeholder="Search conversations"
+          placeholder="Search sessions"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          aria-label="Search conversations"
+          aria-label="Search sessions"
         />
         <div className="min-h-0 flex-1 overflow-y-auto">
-          {isPending && <p className="px-3 py-2 text-muted">Reading conversations…</p>}
+          {isPending && <p className="px-3 py-2 text-muted">Reading sessions…</p>}
           {isError && <p className="px-3 py-2 text-danger">{getErrorMessage(error)}</p>}
           {!isSearching && pinnedConversations.length > 0 && (
             <section className="sidebar-group border-b border-edge pb-1">

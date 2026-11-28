@@ -86,11 +86,12 @@ const insertionIndex = (tiles: Tile[], seed: TileSeed, afterTileId: string | und
   return lastSiblingIndex >= 0 ? lastSiblingIndex + 1 : tiles.length;
 };
 
-const tileIdFor = (workspace: Workspace | undefined, seed: TileSeed): string => {
-  if (!workspace || seed.kind !== 'claude') return crypto.randomUUID();
-  const openTileIds = new Set(workspace.boards.flatMap((board) => board.tiles.map((tile) => tile.id)));
+const tileIdsIn = (workspace: Workspace): Set<string> => new Set(workspace.boards.flatMap((board) => board.tiles.map((tile) => tile.id)));
+
+const tileIdFor = (workspace: Workspace, takenTileIds: ReadonlySet<string>, seed: TileSeed): string => {
+  if (seed.kind !== 'claude') return crypto.randomUUID();
   const closedTileWithPins = workspace.pinnedDiagrams
-    .filter((pin) => pin.sessionId === seed.sessionId && !openTileIds.has(pin.tileId))
+    .filter((pin) => pin.sessionId === seed.sessionId && !takenTileIds.has(pin.tileId))
     .sort((a, b) => b.pinnedAt - a.pinnedAt)[0];
   return closedTileWithPins?.tileId ?? crypto.randomUUID();
 };
@@ -103,22 +104,16 @@ const appendTile = (board: Board, seed: TileSeed, id: string, afterTileId?: stri
   return { ...board, tiles };
 };
 
-export const createBoard = ({ name, projectCwd, tiles = [] }: BoardSeed, workspace?: Workspace): Board =>
-  tiles.reduce<Board>((board, seed) => appendTile(board, seed, tileIdFor(workspace, seed)), {
-    id: crypto.randomUUID(),
-    name,
-    projectCwd,
-    layoutMode: 'auto',
-    rowWeights: [],
-    lanes: {},
-    laneOrder: [],
-    tiles: [],
-  });
-
-export const addBoard = (workspace: Workspace, board: Board): Workspace => ({
-  ...workspace,
-  boards: [...workspace.boards, board],
-});
+export const addBoard = (workspace: Workspace, boardId: string, { name, projectCwd, tiles = [] }: BoardSeed): Workspace => {
+  const takenTileIds = tileIdsIn(workspace);
+  const emptyBoard: Board = { id: boardId, name, projectCwd, layoutMode: 'auto', rowWeights: [], lanes: {}, laneOrder: [], tiles: [] };
+  const board = tiles.reduce<Board>((current, seed) => {
+    const tileId = tileIdFor(workspace, takenTileIds, seed);
+    takenTileIds.add(tileId);
+    return appendTile(current, seed, tileId);
+  }, emptyBoard);
+  return { ...workspace, boards: [...workspace.boards, board] };
+};
 
 export const renameBoard = (workspace: Workspace, boardId: string, name: string): Workspace =>
   updateBoard(workspace, boardId, (board) => ({ ...board, name }));
@@ -132,7 +127,7 @@ export const setLayoutMode = (workspace: Workspace, boardId: string, layoutMode:
   updateBoard(workspace, boardId, (board) => ({ ...board, layoutMode }));
 
 export const addTile = (workspace: Workspace, boardId: string, seed: TileSeed, afterTileId?: string): Workspace =>
-  updateBoard(workspace, boardId, (board) => appendTile(board, seed, tileIdFor(workspace, seed), afterTileId));
+  updateBoard(workspace, boardId, (board) => appendTile(board, seed, tileIdFor(workspace, tileIdsIn(workspace), seed), afterTileId));
 
 export const removeTiles = (workspace: Workspace, boardId: string, tileIds: string[]): Workspace =>
   updateBoard(workspace, boardId, (board) => ({ ...board, tiles: board.tiles.filter((tile) => !tileIds.includes(tile.id)) }));

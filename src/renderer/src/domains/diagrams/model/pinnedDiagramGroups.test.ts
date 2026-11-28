@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { PinnedDiagram } from '@shared/workspace/workspaceSchemas';
-import { groupPinsByConversation } from './pinnedDiagramGroups';
+import { groupPinsByConversation, type PinnedDiagramEntry } from './pinnedDiagramGroups';
 
-const entry = (fileName: string, sessionId?: string, conversationTitle?: string) => ({
-  pin: { tileId: '00000000-0000-4000-8000-000000000001', fileName, cwd: 'C:\\dev', sessionId, pinnedAt: 0 } satisfies PinnedDiagram,
+const TILE_ID = '00000000-0000-4000-8000-000000000001';
+
+const entry = (fileName: string, sessionId: string, conversationTitle?: string): PinnedDiagramEntry => ({
+  pin: { tileId: TILE_ID, fileName, cwd: 'C:\\dev', sessionId, pinnedAt: 0 },
+  diagram: { fileName, format: 'mermaid', updatedAt: 0 },
   conversationTitle,
 });
 
@@ -11,10 +13,10 @@ describe('groupPinsByConversation', () => {
   it('groups pins by conversation in the order their newest pin appears, unknown sources last', () => {
     const groups = groupPinsByConversation([
       entry('push.html', 'git', 'Git push'),
-      entry('old.mmd'),
+      entry('old.mmd', 'deleted-earlier'),
       entry('dose.html', 'pk', 'Dose response'),
       entry('merge.mmd', 'git', 'Git push'),
-      entry('gone.svg', 'deleted'),
+      entry('gone.svg', 'deleted-later'),
     ]);
     expect(groups.map((group) => [group.conversationTitle, group.entries.map(({ pin }) => pin.fileName)])).toEqual([
       ['Git push', ['push.html', 'merge.mmd']],

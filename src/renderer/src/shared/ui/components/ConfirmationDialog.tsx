@@ -8,7 +8,7 @@ const TITLE_ID = 'confirmation-dialog-title';
 export function ConfirmationDialog() {
   const pending = useConfirmationStore((state) => state.pending);
   const settle = useConfirmationStore((state) => state.settle);
-  const { dialogRef, isShown, isLeaving } = useDialogPresence(pending !== undefined);
+  const { dialogRef, isShown, isLeaving, backdropDismissProps } = useDialogPresence(pending !== undefined);
   const [shown, setShown] = useState(pending);
   if (pending && pending !== shown) setShown(pending);
 
@@ -25,7 +25,7 @@ export function ConfirmationDialog() {
         event.preventDefault();
         settle(false);
       }}
-      onClick={(event) => event.target === event.currentTarget && settle(false)}
+      {...backdropDismissProps(() => settle(false))}
     >
       {isShown && shown && (
         <div className="py-4 pr-[18px] pl-5">

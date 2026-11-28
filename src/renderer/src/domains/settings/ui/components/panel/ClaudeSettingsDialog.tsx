@@ -11,7 +11,7 @@ interface ClaudeSettingsDialogProps {
 }
 
 export function ClaudeSettingsDialog({ isOpen, onClose }: ClaudeSettingsDialogProps) {
-  const { dialogRef, isShown, isLeaving } = useDialogPresence(isOpen);
+  const { dialogRef, isShown, isLeaving, backdropDismissProps } = useDialogPresence(isOpen);
   const [page, setPage] = useState<ClaudeSettingPage>('context');
 
   return (
@@ -26,7 +26,7 @@ export function ClaudeSettingsDialog({ isOpen, onClose }: ClaudeSettingsDialogPr
         event.preventDefault();
         onClose();
       }}
-      onClick={(event) => event.target === event.currentTarget && onClose()}
+      {...backdropDismissProps(onClose)}
     >
       {isShown && (
         <>

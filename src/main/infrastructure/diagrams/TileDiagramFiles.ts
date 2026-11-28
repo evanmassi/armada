@@ -135,9 +135,13 @@ export class TileDiagramFiles {
       rm(path, { recursive: true, force: true }).catch((error: unknown) => this.deps.logger.error('diagrams.pruneFailed', { path, error }));
     for (const entry of await readdir(this.deps.diagramsDir, { withFileTypes: true })) {
       const folder = join(this.deps.diagramsDir, entry.name);
+      if (!entry.isDirectory()) {
+        await remove(folder);
+        continue;
+      }
       const isTileOpen = tileIds.has(entry.name);
-      const paths = entry.isDirectory() ? (await readdir(folder).catch(() => [])).map((fileName) => join(folder, fileName)) : [];
-      if (!paths.some((path) => pinnedPaths.has(path)) && !isTileOpen) {
+      const paths = (await readdir(folder).catch(() => [])).map((fileName) => join(folder, fileName));
+      if (!isTileOpen && !paths.some((path) => pinnedPaths.has(path))) {
         await remove(folder);
         continue;
       }

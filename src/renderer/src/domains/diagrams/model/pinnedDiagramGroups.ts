@@ -1,28 +1,28 @@
+import type { DiagramSummary } from '@shared/diagrams/diagramSchemas';
 import type { PinnedDiagram } from '@shared/workspace/workspaceSchemas';
 
-interface GroupablePin {
+export interface PinnedDiagramEntry {
   pin: PinnedDiagram;
-  conversationTitle?: string;
-}
-
-export interface PinnedDiagramGroup<T extends GroupablePin> {
-  sessionId: string | undefined;
+  diagram: DiagramSummary;
   conversationTitle: string | undefined;
-  entries: T[];
 }
 
-export function groupPinsByConversation<T extends GroupablePin>(newestFirst: T[]): PinnedDiagramGroup<T>[] {
-  const groups = new Map<string, PinnedDiagramGroup<T>>();
-  const unknown: PinnedDiagramGroup<T> = { sessionId: undefined, conversationTitle: undefined, entries: [] };
+interface PinnedDiagramGroup {
+  conversationTitle: string | undefined;
+  entries: PinnedDiagramEntry[];
+}
+
+export function groupPinsByConversation(newestFirst: PinnedDiagramEntry[]): PinnedDiagramGroup[] {
+  const groups = new Map<string, PinnedDiagramGroup>();
+  const unknown: PinnedDiagramGroup = { conversationTitle: undefined, entries: [] };
   for (const entry of newestFirst) {
-    const { sessionId } = entry.pin;
-    if (!sessionId || !entry.conversationTitle) {
+    if (!entry.conversationTitle) {
       unknown.entries.push(entry);
       continue;
     }
-    const group = groups.get(sessionId) ?? { sessionId, conversationTitle: entry.conversationTitle, entries: [] };
+    const group = groups.get(entry.pin.sessionId) ?? { conversationTitle: entry.conversationTitle, entries: [] };
     group.entries.push(entry);
-    groups.set(sessionId, group);
+    groups.set(entry.pin.sessionId, group);
   }
   return unknown.entries.length > 0 ? [...groups.values(), unknown] : [...groups.values()];
 }

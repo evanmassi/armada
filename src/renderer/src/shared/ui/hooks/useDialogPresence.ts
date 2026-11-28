@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 
 export const DIALOG_EXIT_MS = 220;
 
 export function useDialogPresence(isOpen: boolean) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const isPressOnBackdrop = useRef(false);
   const [isShown, setIsShown] = useState(isOpen);
   const [isLeaving, setIsLeaving] = useState(false);
 
@@ -26,5 +27,15 @@ export function useDialogPresence(isOpen: boolean) {
     return () => window.clearTimeout(closeTimer);
   }, [isOpen]);
 
-  return { dialogRef, isShown, isLeaving };
+  // PITFALL: a drag that starts in a field and ends past the dialog's edge clicks the dialog itself, so only a press that also began there dismisses it.
+  const backdropDismissProps = (onDismiss: () => void) => ({
+    onPointerDown: (event: PointerEvent<HTMLDialogElement>) => {
+      isPressOnBackdrop.current = event.target === event.currentTarget;
+    },
+    onClick: (event: MouseEvent<HTMLDialogElement>) => {
+      if (isPressOnBackdrop.current && event.target === event.currentTarget) onDismiss();
+    },
+  });
+
+  return { dialogRef, isShown, isLeaving, backdropDismissProps };
 }

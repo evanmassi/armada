@@ -28,6 +28,14 @@ export function DiagramViewDialog({ tileId, diagram, isFullView, onExitFullView,
     else viewer.setAttribute('open', '');
   }, [isFullView]);
 
+  // PITFALL: a modal dialog removed from the page without close() leaves focus nowhere; close() hands it back to whatever opened the full view.
+  useLayoutEffect(() => {
+    const viewer = viewerRef.current;
+    return () => {
+      if (viewer?.matches(':modal')) viewer.close();
+    };
+  }, []);
+
   useEffect(() => {
     if (!isFullView) return;
     const exitOnPageEscape = (event: MessageEvent): void => {
@@ -45,6 +53,7 @@ export function DiagramViewDialog({ tileId, diagram, isFullView, onExitFullView,
       aria-label={diagram.fileName}
       onCancel={(event) => {
         event.preventDefault();
+        event.stopPropagation();
         onExitFullViewRef.current();
       }}
     >
